@@ -32,11 +32,11 @@ export default function AddToCartButton({ product }: { product: ProductData }) {
         min="1" 
         value={quantity}
         onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-        className="border border-brand-black w-24 text-center text-lg font-serif text-brand-black bg-transparent focus:outline-none focus:border-gold" 
+        className="bg-zinc-900 border border-zinc-800 rounded-md w-24 text-center text-lg text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-colors" 
       />
       <button 
         onClick={handleAdd}
-        className="flex-1 bg-brand-black text-cream py-4 uppercase tracking-widest font-semibold hover:bg-gold transition-colors duration-300"
+        className="flex-1 bg-[#cca43b] hover:bg-[#cca43b]/90 text-black py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]"
       >
         Add to Cart
       </button>
