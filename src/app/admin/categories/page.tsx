@@ -20,31 +20,34 @@ export default async function AdminCategories() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex flex-col gap-2 border-b border-neutral-900 pb-6">
-        <h1 className="text-3xl font-serif text-white tracking-widest">Manage Categories</h1>
-        <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">Store Taxonomy</p>
+      <div className="flex flex-col gap-1 border-b border-neutral-900 pb-6">
+        <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Categories</h1>
+        <p className="text-xs text-zinc-500">Manage your store taxonomy</p>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Add Category Form */}
         <div className="lg:col-span-1">
-          <div className="bg-[#0a0a0a] p-8 border border-neutral-800 rounded-2xl shadow-xl sticky top-8">
-            <h2 className="text-sm font-mono uppercase tracking-widest text-[#cca43b] border-b border-neutral-900 pb-4 mb-6">Add New Category</h2>
-            <form action={createCategory} className="space-y-6">
-              <div className="space-y-2">
-                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Category Name</label>
-                <input required name="name" type="text" placeholder="e.g. Cleansers" className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" />
+          <div className="bg-zinc-950 p-6 border border-zinc-900 rounded-lg shadow-sm sticky top-8 space-y-6">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">Add New Category</h2>
+              <p className="text-xs text-zinc-500 mt-1">Create a new classification group.</p>
+            </div>
+            <form action={createCategory} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-zinc-400">Category Name</label>
+                <input required name="name" type="text" placeholder="e.g. Cleansers" className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors" />
               </div>
-              <div className="space-y-2">
-                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Slug (URL)</label>
-                <input required name="slug" type="text" placeholder="e.g. cleansers" className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" />
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-zinc-400">Slug (URL)</label>
+                <input required name="slug" type="text" placeholder="e.g. cleansers" className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors font-mono" />
               </div>
-              <div className="space-y-2">
-                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Description</label>
-                <textarea name="description" placeholder="Brief description of the category..." className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all h-24 resize-none"></textarea>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-zinc-400">Description</label>
+                <textarea name="description" placeholder="Brief description of the category..." className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors h-24 resize-none"></textarea>
               </div>
-              <button type="submit" className="w-full bg-white text-black py-4 rounded-xl uppercase tracking-widest text-[10px] font-mono font-bold hover:bg-neutral-200 active:scale-95 transition-all mt-4">
+              <button type="submit" className="w-full bg-zinc-100 hover:bg-zinc-200 text-zinc-950 py-2.5 rounded-md text-xs font-medium transition-colors">
                 Create Category
               </button>
             </form>

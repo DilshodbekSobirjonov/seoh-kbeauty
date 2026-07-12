@@ -7,19 +7,19 @@ export default async function AdminDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex flex-col gap-2 border-b border-neutral-900 pb-6">
-        <h1 className="text-3xl font-serif text-white tracking-widest">Overview</h1>
-        <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">Store Performance Metrics</p>
+      <div className="flex flex-col gap-1 border-b border-neutral-900 pb-6">
+        <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Overview</h1>
+        <p className="text-xs text-zinc-500">Store Performance Metrics</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-[#0a0a0a] p-6 border border-neutral-800 rounded-2xl shadow-xl flex flex-col gap-4">
-          <h2 className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-semibold">Total Products</h2>
-          <p className="text-4xl font-serif text-white">{productsCount}</p>
+        <div className="bg-[#0a0a0a] p-6 border border-neutral-800 rounded-2xl shadow-xl flex flex-col gap-2">
+          <h2 className="text-xs font-medium text-zinc-400">Total Products</h2>
+          <p className="text-3xl font-bold text-zinc-100 tracking-tight">{productsCount}</p>
         </div>
-        <div className="bg-[#0a0a0a] p-6 border border-neutral-800 rounded-2xl shadow-xl flex flex-col gap-4">
-          <h2 className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-semibold">Total Orders</h2>
-          <p className="text-4xl font-serif text-[#cca43b]">{ordersCount}</p>
+        <div className="bg-[#0a0a0a] p-6 border border-neutral-800 rounded-2xl shadow-xl flex flex-col gap-2">
+          <h2 className="text-xs font-medium text-zinc-400">Total Orders</h2>
+          <p className="text-3xl font-bold text-zinc-100 tracking-tight">{ordersCount}</p>
         </div>
       </div>
 

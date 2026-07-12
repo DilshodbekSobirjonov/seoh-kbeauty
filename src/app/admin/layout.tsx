@@ -26,10 +26,10 @@ export default async function AdminLayout({
         {/* Admin Sidebar */}
         <aside className="w-64 bg-neutral-950 text-white flex flex-col border-r border-neutral-900">
           <div className="p-6 border-b border-neutral-900 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full border border-[#cca43b] flex items-center justify-center font-serif text-[#cca43b] font-bold text-sm">
+            <div className="w-8 h-8 rounded-full border border-zinc-700 flex items-center justify-center text-zinc-100 font-bold text-xs font-sans">
               S
             </div>
-            <h1 className="text-lg font-serif font-bold tracking-widest text-white uppercase">SEOH</h1>
+            <h1 className="text-sm font-semibold tracking-wider text-zinc-100 uppercase font-sans">SEOH Admin</h1>
           </div>
           <nav className="flex-1 p-4 space-y-1">
             <a href="/admin" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Dashboard</a>

@@ -9,12 +9,12 @@ export default async function AdminProducts() {
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       <div className="flex justify-between items-end border-b border-neutral-900 pb-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-serif text-white tracking-widest">Manage Products</h1>
-          <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">Store Catalog</p>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Products</h1>
+          <p className="text-xs text-zinc-500">Manage your store catalog</p>
         </div>
-        <a href="/admin/products/new" className="bg-[#cca43b] text-black px-6 py-2.5 rounded-lg uppercase tracking-widest text-[10px] font-mono font-bold hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-[#cca43b]/10">
-          Add New Product
+        <a href="/admin/products/new" className="bg-zinc-100 hover:bg-zinc-200 text-zinc-950 px-4 py-2 rounded-md text-xs font-medium transition-colors shadow-sm">
+          Add Product
         </a>
       </div>
       

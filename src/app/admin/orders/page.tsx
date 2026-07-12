@@ -20,9 +20,9 @@ export default async function AdminOrders() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex flex-col gap-2 border-b border-neutral-900 pb-6">
-        <h1 className="text-3xl font-serif text-white tracking-widest">Manage Orders</h1>
-        <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">Fulfillment & Operations</p>
+      <div className="flex flex-col gap-1 border-b border-neutral-900 pb-6">
+        <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Orders</h1>
+        <p className="text-xs text-zinc-500">Manage client orders and fulfillment</p>
       </div>
       
       <div className="bg-[#0a0a0a] border border-neutral-800 rounded-2xl shadow-xl overflow-hidden overflow-x-auto">
@@ -49,23 +49,23 @@ export default async function AdminOrders() {
                   <div className="text-neutral-500 font-mono text-xs mb-1">{order.customerPhone}</div>
                   <div className="text-neutral-500 text-xs">{order.city}</div>
                 </td>
-                <td className="p-5 text-[#cca43b] font-mono font-medium text-sm">{order.totalAmount.toFixed(2)} MAD</td>
+                <td className="p-5 font-mono text-xs text-zinc-100">{order.totalAmount.toFixed(2)} MAD</td>
                 <td className="p-5">
                   <form action={updateStatus} className="flex items-center gap-3">
                     <input type="hidden" name="id" value={order.id} />
                     <div className="relative">
-                      <select name="status" defaultValue={order.status} className="appearance-none bg-neutral-950 border border-neutral-800 text-xs text-neutral-300 py-2.5 pl-3 pr-8 rounded-lg uppercase tracking-widest font-mono focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all cursor-pointer">
-                        <option value="PENDING" className="bg-neutral-900">Pending</option>
-                        <option value="CONFIRMED" className="bg-neutral-900">Confirmed</option>
-                        <option value="SHIPPED" className="bg-neutral-900">Shipped</option>
-                        <option value="DELIVERED" className="bg-neutral-900">Delivered</option>
-                        <option value="CANCELLED" className="bg-neutral-900">Cancelled</option>
+                      <select name="status" defaultValue={order.status} className="appearance-none bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 py-2 pl-3 pr-8 rounded-md uppercase tracking-wider focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-all cursor-pointer">
+                        <option value="PENDING" className="bg-zinc-950">Pending</option>
+                        <option value="CONFIRMED" className="bg-zinc-950">Confirmed</option>
+                        <option value="SHIPPED" className="bg-zinc-950">Shipped</option>
+                        <option value="DELIVERED" className="bg-zinc-950">Delivered</option>
+                        <option value="CANCELLED" className="bg-zinc-950">Cancelled</option>
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-neutral-500">
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-zinc-500">
+                        <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                       </div>
                     </div>
-                    <button type="submit" className="bg-white text-black px-4 py-2.5 rounded-lg text-[10px] font-mono uppercase tracking-widest font-bold hover:bg-neutral-200 active:scale-95 transition-all">
+                    <button type="submit" className="bg-zinc-100 hover:bg-zinc-200 text-zinc-950 px-3 py-2 rounded-md text-xs font-medium transition-colors">
                       Save
                     </button>
                   </form>
