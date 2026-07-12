@@ -40,10 +40,12 @@ async function main() {
   // Create Admin User (admin@seoh.ma / password123)
   await prisma.admin.upsert({
     where: { email: 'admin@seoh.ma' },
-    update: {},
+    update: {
+      passwordHash: '$2b$10$5wJOfhC029fygOCZQKpC8OwTnWhPTKWuqZPFaXRZD2Z/laz4IBOwu' // actual hashed 'password123'
+    },
     create: {
       email: 'admin@seoh.ma',
-      passwordHash: '$2b$10$EPYpIfpX5w4QdK6Q0A0RMe1Q4D6YtY5/6/B8qJ6Gz7t5XpQ9aT/O.' // hashed 'password123'
+      passwordHash: '$2b$10$5wJOfhC029fygOCZQKpC8OwTnWhPTKWuqZPFaXRZD2Z/laz4IBOwu' // actual hashed 'password123'
     }
   })
 
