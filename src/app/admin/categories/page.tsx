@@ -9,7 +9,10 @@ export default async function AdminCategories() {
   async function createCategory(formData: FormData) {
     'use server';
     const name = formData.get('name') as string;
-    const slug = formData.get('slug') as string;
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
     const description = formData.get('description') as string;
 
     await prisma.category.create({
@@ -38,10 +41,6 @@ export default async function AdminCategories() {
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-zinc-400">Category Name</label>
                 <input required name="name" type="text" placeholder="e.g. Cleansers" className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-400">Slug (URL)</label>
-                <input required name="slug" type="text" placeholder="e.g. cleansers" className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors font-mono" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-zinc-400">Description</label>

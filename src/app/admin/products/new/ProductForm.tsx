@@ -52,35 +52,21 @@ export default function ProductForm({ categories, createProductAction }: { categ
       </div>
 
       <form onSubmit={handleSubmit} className="bg-zinc-950 border border-zinc-900 rounded-lg p-6 space-y-6 shadow-sm">
-        {/* Row 1: Name and Slug */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-400">Product Name</label>
-            <input
-              required
-              name="name"
-              type="text"
-              value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="e.g. Advanced Snail 96 Mucin Power Essence"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-medium text-zinc-400">URL Slug</label>
-              <span className="text-[10px] text-zinc-500 font-mono">(auto-generated)</span>
-            </div>
-            <input
-              required
-              name="slug"
-              type="text"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="e.g. advanced-snail-96-mucin"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors font-mono"
-            />
-          </div>
+        {/* Hidden slug input */}
+        <input type="hidden" name="slug" value={slug} />
+
+        {/* Row 1: Name */}
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-zinc-400">Product Name</label>
+          <input
+            required
+            name="name"
+            type="text"
+            value={name}
+            onChange={(e) => handleNameChange(e.target.value)}
+            placeholder="e.g. Advanced Snail 96 Mucin Power Essence"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
+          />
         </div>
 
         {/* Row 2: Description */}
