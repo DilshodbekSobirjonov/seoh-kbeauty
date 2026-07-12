@@ -20,55 +20,66 @@ export default async function AdminVideos() {
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-serif text-brand-black mb-8 border-b border-brand-black/10 pb-4">Manage Product Videos</h1>
+    <div className="max-w-6xl mx-auto space-y-8">
+      <div className="flex flex-col gap-2 border-b border-neutral-900 pb-6">
+        <h1 className="text-3xl font-serif text-white tracking-widest">Manage Product Videos</h1>
+        <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">UGC & Promotional Content</p>
+      </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
-          <div className="bg-white p-6 border border-brand-black/5 shadow-sm">
-            <h2 className="text-xl font-serif text-brand-black mb-4">Add Video to Product</h2>
-            <form action={createVideo} className="space-y-4">
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-brand-black mb-1">Product</label>
-                <select required name="productId" className="w-full border border-brand-black/20 p-2 text-sm focus:outline-none focus:border-gold bg-white">
-                  {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Add Video Form */}
+        <div className="lg:col-span-1">
+          <div className="bg-[#0a0a0a] p-8 border border-neutral-800 rounded-2xl shadow-xl sticky top-8">
+            <h2 className="text-sm font-mono uppercase tracking-widest text-[#cca43b] border-b border-neutral-900 pb-4 mb-6">Add Video to Product</h2>
+            <form action={createVideo} className="space-y-6">
+              <div className="space-y-2">
+                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Product</label>
+                <div className="relative">
+                  <select required name="productId" className="appearance-none w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 pr-10 text-sm text-white focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all cursor-pointer">
+                    {products.map(p => <option key={p.id} value={p.id} className="bg-neutral-900">{p.name}</option>)}
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-neutral-500">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-brand-black mb-1">Video URL</label>
-                <input required name="videoUrl" type="url" placeholder="https://..." className="w-full border border-brand-black/20 p-2 text-sm focus:outline-none focus:border-gold" />
+              <div className="space-y-2">
+                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Video URL</label>
+                <input required name="videoUrl" type="url" placeholder="https://..." className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" />
               </div>
-              <button type="submit" className="w-full bg-brand-black text-cream py-3 uppercase tracking-widest text-sm font-semibold hover:bg-gold transition-colors">
+              <button type="submit" className="w-full bg-white text-black py-4 rounded-xl uppercase tracking-widest text-[10px] font-mono font-bold hover:bg-neutral-200 active:scale-95 transition-all mt-4">
                 Add Video
               </button>
             </form>
           </div>
         </div>
 
-        <div className="md:col-span-2">
-          <div className="bg-white border border-brand-black/5 shadow-sm overflow-x-auto">
+        {/* Videos List */}
+        <div className="lg:col-span-2">
+          <div className="bg-[#0a0a0a] border border-neutral-800 rounded-2xl shadow-xl overflow-hidden overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-max">
               <thead>
-                <tr className="border-b border-brand-black/10 bg-brand-black/5 text-xs uppercase tracking-widest text-brand-black/70">
-                  <th className="p-4">Product</th>
-                  <th className="p-4">Video URL</th>
-                  <th className="p-4">Created Date</th>
+                <tr className="border-b border-neutral-900 bg-neutral-950 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
+                  <th className="p-5 font-semibold">Product</th>
+                  <th className="p-5 font-semibold">Video URL</th>
+                  <th className="p-5 font-semibold">Created Date</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-neutral-900">
                 {videos.map(v => (
-                  <tr key={v.id} className="border-b border-brand-black/5 hover:bg-cream/30 text-sm">
-                    <td className="p-4 font-medium text-brand-black">{v.product.name}</td>
-                    <td className="p-4">
-                      <a href={v.videoUrl} target="_blank" rel="noreferrer" className="text-brand-black/70 hover:text-gold transition-colors truncate block max-w-xs">{v.videoUrl}</a>
+                  <tr key={v.id} className="hover:bg-neutral-900/50 transition-colors text-sm group">
+                    <td className="p-5 font-medium text-neutral-200">{v.product.name}</td>
+                    <td className="p-5">
+                      <a href={v.videoUrl} target="_blank" rel="noreferrer" className="text-neutral-500 font-mono text-xs hover:text-[#cca43b] transition-colors truncate block max-w-xs">{v.videoUrl}</a>
                     </td>
-                    <td className="p-4 text-brand-black/50">{v.createdAt.toLocaleDateString()}</td>
+                    <td className="p-5 text-neutral-500 text-xs">{v.createdAt.toLocaleDateString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {videos.length === 0 && (
-              <p className="p-8 text-center text-brand-black/50 italic">No product videos found.</p>
+              <p className="p-10 text-center text-neutral-600 font-mono text-xs uppercase tracking-widest">No product videos found.</p>
             )}
           </div>
         </div>

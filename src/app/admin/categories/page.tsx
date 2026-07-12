@@ -19,53 +19,62 @@ export default async function AdminCategories() {
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-serif text-brand-black mb-8 border-b border-brand-black/10 pb-4">Manage Categories</h1>
+    <div className="max-w-6xl mx-auto space-y-8">
+      <div className="flex flex-col gap-2 border-b border-neutral-900 pb-6">
+        <h1 className="text-3xl font-serif text-white tracking-widest">Manage Categories</h1>
+        <p className="text-xs font-mono text-neutral-500 uppercase tracking-widest">Store Taxonomy</p>
+      </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
-          <div className="bg-white p-6 border border-brand-black/5 shadow-sm">
-            <h2 className="text-xl font-serif text-brand-black mb-4">Add Category</h2>
-            <form action={createCategory} className="space-y-4">
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-brand-black mb-1">Name</label>
-                <input required name="name" type="text" className="w-full border border-brand-black/20 p-2 text-sm focus:outline-none focus:border-gold" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Add Category Form */}
+        <div className="lg:col-span-1">
+          <div className="bg-[#0a0a0a] p-8 border border-neutral-800 rounded-2xl shadow-xl sticky top-8">
+            <h2 className="text-sm font-mono uppercase tracking-widest text-[#cca43b] border-b border-neutral-900 pb-4 mb-6">Add New Category</h2>
+            <form action={createCategory} className="space-y-6">
+              <div className="space-y-2">
+                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Category Name</label>
+                <input required name="name" type="text" placeholder="e.g. Cleansers" className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" />
               </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-brand-black mb-1">Slug (URL)</label>
-                <input required name="slug" type="text" className="w-full border border-brand-black/20 p-2 text-sm focus:outline-none focus:border-gold" />
+              <div className="space-y-2">
+                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Slug (URL)</label>
+                <input required name="slug" type="text" placeholder="e.g. cleansers" className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" />
               </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-brand-black mb-1">Description</label>
-                <textarea name="description" className="w-full border border-brand-black/20 p-2 text-sm focus:outline-none focus:border-gold h-20"></textarea>
+              <div className="space-y-2">
+                <label className="block text-[10px] uppercase tracking-widest text-neutral-400 font-bold font-mono">Description</label>
+                <textarea name="description" placeholder="Brief description of the category..." className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3.5 text-sm text-white placeholder-neutral-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all h-24 resize-none"></textarea>
               </div>
-              <button type="submit" className="w-full bg-brand-black text-cream py-3 uppercase tracking-widest text-sm font-semibold hover:bg-gold transition-colors">
-                Add Category
+              <button type="submit" className="w-full bg-white text-black py-4 rounded-xl uppercase tracking-widest text-[10px] font-mono font-bold hover:bg-neutral-200 active:scale-95 transition-all mt-4">
+                Create Category
               </button>
             </form>
           </div>
         </div>
 
-        <div className="md:col-span-2">
-          <div className="bg-white border border-brand-black/5 shadow-sm">
+        {/* Categories List */}
+        <div className="lg:col-span-2">
+          <div className="bg-[#0a0a0a] border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-brand-black/10 bg-brand-black/5 text-xs uppercase tracking-widest text-brand-black/70">
-                  <th className="p-4">Name</th>
-                  <th className="p-4">Slug</th>
-                  <th className="p-4">Created</th>
+                <tr className="border-b border-neutral-900 bg-neutral-950 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
+                  <th className="p-5 font-semibold">Name</th>
+                  <th className="p-5 font-semibold">Slug</th>
+                  <th className="p-5 font-semibold">Created Date</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-neutral-900">
                 {categories.map(cat => (
-                  <tr key={cat.id} className="border-b border-brand-black/5 hover:bg-cream/30 text-sm">
-                    <td className="p-4 font-medium text-brand-black">{cat.name}</td>
-                    <td className="p-4 text-brand-black/70">{cat.slug}</td>
-                    <td className="p-4 text-brand-black/70">{cat.createdAt.toLocaleDateString()}</td>
+                  <tr key={cat.id} className="hover:bg-neutral-900/50 transition-colors text-sm group">
+                    <td className="p-5 font-medium text-neutral-200">{cat.name}</td>
+                    <td className="p-5 font-mono text-xs text-neutral-500 group-hover:text-[#cca43b] transition-colors">{cat.slug}</td>
+                    <td className="p-5 text-neutral-500 text-xs">{cat.createdAt.toLocaleDateString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {categories.length === 0 && (
+              <p className="p-10 text-center text-neutral-600 font-mono text-xs uppercase tracking-widest">No categories found.</p>
+            )}
           </div>
         </div>
       </div>
