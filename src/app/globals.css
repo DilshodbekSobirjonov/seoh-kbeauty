@@ -16,12 +16,7 @@
   --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0D0D0D;
-    --foreground: #F5EFE4;
-  }
-}
+
 
 body {
   background: var(--background);
