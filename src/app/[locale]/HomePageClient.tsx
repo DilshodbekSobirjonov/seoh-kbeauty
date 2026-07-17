@@ -52,72 +52,68 @@ export default function HomePageClient({ products, testimonials, productVideos, 
     <div style={{ background: 'var(--black-deep)' }} className="text-[#F2EDE4] min-h-screen">
 
       {/* HERO */}
-      <section className="relative min-h-[90vh] flex items-center py-12 lg:py-20 overflow-hidden">
-        {/* Subtle, premium background lighting to prevent flat look */}
-        <div className="absolute right-[5%] top-[10%] w-[600px] h-[600px] rounded-full bg-[rgba(201,168,76,0.04)] blur-[150px] pointer-events-none" />
-        <div className="absolute left-[-10%] bottom-[10%] w-[500px] h-[500px] rounded-full bg-[rgba(255,255,255,0.02)] blur-[120px] pointer-events-none" />
+      <section className="relative min-h-[95vh] flex items-center py-16 sm:py-24 overflow-hidden">
+        {/* Background Image */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="/images/seoul-casablanca-hero.jpg"
+            alt="SEOH K-Beauty Hero Background"
+            className="w-full h-full object-cover object-center lg:object-[center_30%]"
+            referrerPolicy="no-referrer"
+          />
+          {/* Gradients for high legibility */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 md:via-black/70 to-black/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/45" />
+        </div>
 
         <div className="container-seoh w-full relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-13 items-center">
+          <div className="max-w-2xl space-y-6 sm:space-y-8 animate-fade-in-up">
             
-            {/* Left Column: Premium Editorial Typography */}
-            <div className="lg:col-span-7 space-y-6 sm:space-y-8 animate-fade-in-up">
-              {/* Clean uppercase brand tag - NO cheap pulsing dot badge */}
-              <span className="font-mono text-[10px] sm:text-xs font-bold tracking-[0.25em] text-[#C9A84C] uppercase block">
-                {locale === 'ar' ? 'من سيول إلى الدار البيضاء' : 'DE SEOUL À CASABLANCA'}
-              </span>
-
-              <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-semibold text-[#F2EDE4] leading-[1.08] tracking-tight max-w-2xl">
-                <span className="shimmer-gold font-bold block">{mainTitle}</span>
+            {/* Elegant Colored Serif Typography */}
+            {locale === 'fr' ? (
+              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.15] max-w-xl">
+                <span className="text-[#F2EDE4] block">
+                  De Séoul à <span className="text-[#C9A84C]">Casablanca:</span>
+                </span>
+                <span className="block text-[#F2EDE4] italic font-normal mt-1 text-2xl sm:text-3xl md:text-4xl lg:text-5xl leading-tight">
+                  L&apos;excellence de la <span className="text-[#C9A84C] not-italic font-bold">K-Beauty</span>
+                </span>
+              </h1>
+            ) : (
+              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.15] max-w-xl">
+                <span className="shimmer-gold block">{mainTitle}</span>
                 {italicTitle && (
-                  <span className="block text-[#F2EDE4] italic font-normal mt-2">
+                  <span className="block text-[#F2EDE4] italic font-normal mt-2 leading-tight">
                     {italicTitle}
                   </span>
                 )}
               </h1>
+            )}
 
-              <p className="text-sm sm:text-base text-[#9A9590] max-w-lg leading-relaxed font-light font-sans">
-                {t('heroSubtitle')}
-              </p>
+            {/* Gold horizontal divider */}
+            <div className="w-16 h-0.5 bg-[#C9A84C]" />
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                <Link href="/shop" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[10px] font-mono font-bold text-black uppercase tracking-[0.15em] bg-[#C9A84C] hover:bg-[#E8C96A] rounded-full transition-all hover:scale-105 active:scale-95 shadow-[0_4px_20px_rgba(201,168,76,0.25)] w-full sm:w-auto">
-                  {t('heroCta')} <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link href="/story" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[10px] font-mono font-bold text-[#C9A84C] uppercase tracking-[0.15em] border border-[rgba(201,168,76,0.35)] hover:border-[rgba(201,168,76,0.7)] hover:bg-[rgba(201,168,76,0.06)] rounded-full transition-all hover:scale-105 active:scale-95 w-full sm:w-auto">
-                  {t('ourStory')}
-                </Link>
-              </div>
+            <p className="text-sm sm:text-base text-[#9A9590] max-w-md leading-relaxed font-light">
+              {t('heroSubtitle')}
+            </p>
+
+            {/* Vertically stacked, compact buttons on mobile (max-w-[280px]), left-aligned */}
+            <div className="flex flex-col gap-3.5 max-w-[280px] w-full">
+              <Link
+                href="/shop"
+                className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-6 rounded-[4px] flex items-center justify-between transition-all hover:translate-x-1 group shadow-[0_4px_20px_rgba(201,168,76,0.15)] w-full"
+              >
+                <span>{locale === 'ar' ? 'اكتشف المجموعة' : 'DÉCOUVRIR LA COLLECTION'}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/story"
+                className="border border-[rgba(201,168,76,0.4)] hover:border-[#C9A84C] text-[#C9A84C] hover:bg-[rgba(201,168,76,0.05)] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-6 rounded-[4px] flex items-center justify-between transition-all hover:translate-x-1 group w-full"
+              >
+                <span>{locale === 'ar' ? 'قصتنا' : 'NOTRE HISTOIRE'}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </Link>
             </div>
-
-            {/* Right Column: Premium framed product image with offset giftset badge */}
-            <div className="lg:col-span-5 relative mt-6 lg:mt-0">
-              <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/5] rounded-[24px] overflow-hidden border border-[rgba(201,168,76,0.25)] shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8)] group">
-                <img
-                  src="/images/seoul-casablanca-hero.jpg"
-                  alt="SEOH K-Beauty Premium Products"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-              </div>
-
-              {/* Offset card showcasing the gift set box */}
-              <div className="absolute -top-4 -left-4 bg-black/90 backdrop-blur-md border border-[rgba(201,168,76,0.3)] rounded-2xl p-3 flex items-center gap-3 shadow-2xl animate-fade-in-up delay-200">
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#161616] border border-[#1E1E1E] flex-shrink-0">
-                  <img
-                    src="/images/giftbox-hero.jpg"
-                    alt="SEOH Giftset Box"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <p className="text-[9px] font-mono text-[#C9A84C] tracking-widest uppercase font-bold">PRESTIGE</p>
-                  <p className="text-xs font-serif font-bold text-[#F2EDE4]">Coffret Cadeau</p>
-                </div>
-              </div>
-            </div>
-
           </div>
         </div>
 

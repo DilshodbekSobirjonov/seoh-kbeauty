@@ -23,18 +23,18 @@ export default function SkinConcernFilter({ selectedConcern, onSelectConcern }: 
 
   return (
     <div className="w-full">
-      <div className="flex flex-col items-center justify-center text-center max-w-3xl mx-auto mb-12">
+      <div className="flex flex-col items-center justify-center text-center max-w-3xl mx-auto mb-10">
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight">
           {t('skinConcernTitle')}
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-transparent via-[#cca43b] to-transparent my-5" />
-        <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-xl">
+        <div className="w-16 h-0.5 bg-[#C9A84C] my-5" />
+        <p className="text-sm sm:text-base text-[#9A9590] leading-relaxed max-w-xl font-light">
           {t('skinConcernSub')}
         </p>
       </div>
 
-      {/* Concerns Grid */}
-      <div className="flex flex-wrap justify-center gap-3 max-w-5xl mx-auto px-4">
+      {/* Concerns Grid - Stacks vertically on mobile, wraps horizontally on desktop */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap justify-center items-center gap-3.5 max-w-5xl mx-auto px-4">
         {concerns.map((c) => {
           const Icon = c.icon;
           const isSelected = selectedConcern === c.id;
@@ -43,15 +43,13 @@ export default function SkinConcernFilter({ selectedConcern, onSelectConcern }: 
             <button
               key={c.id}
               onClick={() => onSelectConcern(c.id)}
-              className={`group flex items-center space-x-2.5 px-6 py-3.5 rounded-full border text-sm sm:text-base font-serif tracking-wide transition-all duration-300 cursor-pointer ${
+              className={`group flex items-center gap-3 px-6 py-3 w-full max-w-[300px] sm:w-auto rounded-full border text-xs font-mono font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer justify-center sm:justify-start ${
                 isSelected
-                  ? 'bg-gradient-to-r from-[#cca43b] to-[#e5c56c] text-black border-[#cca43b] font-extrabold scale-105 shadow-lg shadow-[#cca43b]/15'
-                  : 'bg-neutral-950/90 hover:bg-[#cca43b]/10 text-gray-200 border-neutral-800 hover:border-[#cca43b] font-semibold'
+                  ? 'bg-[#C9A84C] text-[#080808] border-[#C9A84C] shadow-[0_4px_15px_rgba(201,168,76,0.18)] scale-[1.02] sm:scale-105'
+                  : 'bg-[#0E0E0E]/80 backdrop-blur-sm hover:bg-[#161616] text-[#F2EDE4] border-[#1E1E1E] hover:border-[rgba(201,168,76,0.45)]'
               }`}
             >
-              <div className={`p-1.5 rounded-full ${isSelected ? 'bg-black/10' : 'bg-[#cca43b]/10'} group-hover:scale-110 transition-transform`}>
-                <Icon className={`h-4 w-4 ${isSelected ? 'text-black' : 'text-[#cca43b]'}`} />
-              </div>
+              <Icon className={`h-4 w-4 flex-shrink-0 transition-transform group-hover:scale-110 ${isSelected ? 'text-[#080808]' : 'text-[#C9A84C]'}`} />
               <span>{c.label}</span>
             </button>
           );
