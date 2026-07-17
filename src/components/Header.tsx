@@ -76,24 +76,8 @@ export default function Header() {
 
             {/* Center: Logo */}
             <Link href="/" className="flex items-center gap-2.5 group absolute left-1/2 -translate-x-1/2">
-              <div className="relative w-9 h-9 flex-shrink-0 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all">
-                <svg viewBox="0 0 100 100" className="w-7 h-7 text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors">
-                  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-                  <path d="M 15 75 Q 50 65 85 75" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                  <g transform="translate(10, 0)">
-                    <path d="M 26 73 L 28 35 L 30 35 L 32 73 Z" fill="currentColor" opacity="0.8" />
-                    <path d="M 27 35 L 26 28 L 32 28 L 31 35 Z" fill="currentColor" />
-                    <ellipse cx="29" cy="28" rx="5" ry="2.5" fill="currentColor" />
-                    <line x1="29" y1="25" x2="29" y2="10" stroke="currentColor" strokeWidth="1.2" />
-                  </g>
-                  <g transform="translate(48, 0)">
-                    <rect x="15" y="32" width="12" height="42" fill="currentColor" opacity="0.9" />
-                    <rect x="13" y="29" width="16" height="3" fill="currentColor" />
-                    <rect x="17" y="19" width="8" height="10" fill="currentColor" />
-                    <polygon points="17,19 21,11 25,19" fill="currentColor" />
-                    <circle cx="21" cy="9" r="1.5" fill="currentColor" />
-                  </g>
-                </svg>
+              <div className="relative w-9 h-9 flex-shrink-0 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all overflow-hidden">
+                <img src="/images/logo-icon.png" alt="SEOH Logo" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col select-none">
                 <span className="font-serif text-sm font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>
@@ -120,35 +104,8 @@ export default function Header() {
           <div className="hidden md:flex items-center justify-between" style={{ height: 72 }}>
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
-              <div className="relative w-11 h-11 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all">
-                <svg viewBox="0 0 100 100" className="w-9 h-9 text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors">
-                  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-                  <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                  <path d="M 15 75 Q 50 65 85 75" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                  <g transform="translate(10, 0)">
-                    <path d="M 26 73 L 28 35 L 30 35 L 32 73 Z" fill="currentColor" opacity="0.8" />
-                    <path d="M 27 35 L 26 28 L 32 28 L 31 35 Z" fill="currentColor" />
-                    <ellipse cx="29" cy="28" rx="5" ry="2.5" fill="currentColor" />
-                    <ellipse cx="29" cy="26" rx="3.5" ry="1.5" fill="currentColor" />
-                    <line x1="29" y1="25" x2="29" y2="10" stroke="currentColor" strokeWidth="1.2" />
-                  </g>
-                  <g transform="translate(48, 0)">
-                    <rect x="15" y="32" width="12" height="42" fill="currentColor" opacity="0.9" />
-                    <rect x="13" y="29" width="16" height="3" fill="currentColor" />
-                    <rect x="17" y="19" width="8" height="10" fill="currentColor" />
-                    <polygon points="17,19 21,11 25,19" fill="currentColor" />
-                    <circle cx="21" cy="9" r="1.5" fill="currentColor" />
-                    <circle cx="21" cy="6" r="1" fill="currentColor" />
-                  </g>
-                  <g transform="translate(73, 52)">
-                    <path d="M 5 22 Q 8 10 9 0" fill="none" stroke="currentColor" strokeWidth="1" />
-                    <path d="M 9 0 Q 3 -5 -3 -3" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                    <path d="M 9 0 Q 15 -4 18 0" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                  </g>
-                  <path d="M 16 48 Q 24 45 28 40" fill="none" stroke="currentColor" strokeWidth="0.8" />
-                  <circle cx="28" cy="40" r="1.8" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
-                  <circle cx="23" cy="45" r="1.2" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
-                </svg>
+              <div className="relative w-11 h-11 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all overflow-hidden">
+                <img src="/images/logo-icon.png" alt="SEOH Logo" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col select-none">
                 <span className="font-serif text-lg font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>

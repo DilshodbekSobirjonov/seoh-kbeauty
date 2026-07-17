@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import ProductCard from '@/components/ProductCard';
 
 export default async function ShopPage({
   searchParams,
@@ -18,6 +19,7 @@ export default async function ShopPage({
   const products = await prisma.product.findMany({
     where: whereClause,
     include: { category: true },
+    orderBy: { createdAt: 'desc' }
   });
 
   const categories = await prisma.category.findMany();
@@ -26,24 +28,40 @@ export default async function ShopPage({
   const skinConcerns = Array.from(new Set(allProducts.map(p => p.skinConcern).filter(Boolean)));
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-16 flex flex-col md:flex-row gap-12">
+    <div className="container-seoh py-12 lg:py-20 flex flex-col md:flex-row gap-8 lg:gap-13">
+      
       {/* Filters Sidebar */}
-      <aside className="w-full md:w-64 shrink-0 space-y-8">
-        <div>
-          <h2 className="text-xl font-semibold text-white mb-6 border-b border-zinc-900 pb-4">Filters</h2>
+      <aside className="w-full md:w-60 shrink-0 space-y-8">
+        <div className="border-b border-[#1E1E1E] pb-4">
+          <h2 className="text-lg font-serif font-bold text-[#F2EDE4] tracking-tight">Filtres</h2>
         </div>
         
-        <div className="space-y-4">
-          <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest font-mono">Categories</h3>
-          <ul className="space-y-2">
+        {/* Categories Filter */}
+        <div className="space-y-3.5">
+          <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">Catégories</h3>
+          <ul className="space-y-1">
             <li>
-              <a href="?category=" className={`text-sm transition-colors block py-1.5 ${!category ? 'text-[#cca43b] font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}>
-                All Products
+              <a
+                href="?category="
+                className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
+                  !category
+                    ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
+                    : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
+                }`}
+              >
+                Tous les Produits
               </a>
             </li>
             {categories.map(cat => (
               <li key={cat.id}>
-                <a href={`?category=${cat.slug}${concern ? `&concern=${concern}` : ''}`} className={`text-sm transition-colors block py-1.5 ${category === cat.slug ? 'text-[#cca43b] font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}>
+                <a
+                  href={`?category=${cat.slug}${concern ? `&concern=${concern}` : ''}`}
+                  className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
+                    category === cat.slug
+                      ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
+                      : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
+                  }`}
+                >
                   {cat.name}
                 </a>
               </li>
@@ -51,17 +69,32 @@ export default async function ShopPage({
           </ul>
         </div>
 
-        <div className="space-y-4">
-          <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest font-mono">Skin Concern</h3>
-          <ul className="space-y-2">
+        {/* Skin Concern Filter */}
+        <div className="space-y-3.5">
+          <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">Préoccupations</h3>
+          <ul className="space-y-1">
             <li>
-              <a href={`?${category ? `category=${category}` : ''}`} className={`text-sm transition-colors block py-1.5 ${!concern ? 'text-[#cca43b] font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}>
-                Any
+              <a
+                href={`?${category ? `category=${category}` : ''}`}
+                className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
+                  !concern
+                    ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
+                    : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
+                }`}
+              >
+                Toutes
               </a>
             </li>
             {skinConcerns.map(c => (
               <li key={c}>
-                <a href={`?concern=${c}${category ? `&category=${category}` : ''}`} className={`text-sm transition-colors block py-1.5 ${concern === c ? 'text-[#cca43b] font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}>
+                <a
+                  href={`?concern=${c}${category ? `&category=${category}` : ''}`}
+                  className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
+                    concern === c
+                      ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
+                      : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
+                  }`}
+                >
                   {c}
                 </a>
               </li>
@@ -72,37 +105,22 @@ export default async function ShopPage({
 
       {/* Product Grid */}
       <div className="flex-1">
-        <div className="flex justify-between items-end mb-8 border-b border-zinc-900 pb-4">
-          <h1 className="text-2xl font-semibold text-white tracking-tight">Shop the Collection</h1>
-          <span className="text-xs text-zinc-500 font-mono uppercase tracking-wider">{products.length} Products</span>
+        <div className="flex justify-between items-end mb-8 border-b border-[#1E1E1E] pb-4">
+          <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#F2EDE4] tracking-tight">Découvrir la Collection</h1>
+          <span className="text-[10px] text-[#5A5550] font-mono uppercase tracking-widest">{products.length} Produits</span>
         </div>
 
         {products.length === 0 ? (
-          <p className="text-zinc-500 italic text-sm font-mono">No products found for the selected filters.</p>
+          <p className="text-[#5A5550] italic text-xs font-mono uppercase tracking-wider py-8">Aucun produit ne correspond à ces filtres.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             {products.map((product) => (
-              <a href={`product/${product.slug}`} key={product.id} className="group cursor-pointer block space-y-3">
-                <div className="aspect-square bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden relative shadow-lg">
-                  {product.images[0] ? (
-                    <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-700 font-mono text-sm">No Image</div>
-                  )}
-                  <div className="absolute bottom-0 left-0 right-0 bg-[#cca43b] text-black text-center py-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300 font-bold uppercase tracking-widest text-[10px]">
-                    View Details
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <h4 className="font-semibold text-zinc-100 group-hover:text-[#cca43b] transition-colors truncate text-sm">{product.name}</h4>
-                  <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-mono truncate">{product.category.name}</p>
-                  <p className="text-[#cca43b] font-mono font-semibold text-base pt-0.5">{product.price} MAD</p>
-                </div>
-              </a>
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
       </div>
+
     </div>
   );
 }

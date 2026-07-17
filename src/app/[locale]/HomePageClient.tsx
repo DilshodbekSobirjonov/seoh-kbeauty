@@ -4,7 +4,6 @@ import { useState, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, useRouter } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
-import SkinConcernFilter from '@/components/SkinConcernFilter';
 import {
   ArrowRight, Heart, VolumeX, Star, Play,
   ChevronLeft, ChevronRight, Package, Truck, CreditCard, Headphones, ChevronDown
@@ -24,13 +23,8 @@ export default function HomePageClient({ products, testimonials, productVideos, 
   const mainTitle = titleParts[0] || '';
   const italicTitle = titleParts[1] ? titleParts[1].trim() : '';
 
-  const [selectedConcern, setSelectedConcern] = useState('all');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const ugcScrollRef = useRef<HTMLDivElement>(null);
-
-  const concernProducts = products
-    .filter(p => selectedConcern === 'all' || p.skinConcern === selectedConcern)
-    .slice(0, 4);
 
   const bestSellers = products
     .filter(p => p.category?.slug === 'skincare' || p.category?.slug === 'cosmetics')
@@ -183,28 +177,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
         </Link>
       </section>
 
-      {/* SKIN CONCERN SOLVER */}
-      <section style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)', borderBottom: '1px solid var(--black-border)' }} className="py-16 sm:py-20">
-        <div className="container-seoh">
-          <SkinConcernFilter selectedConcern={selectedConcern} onSelectConcern={(c) => setSelectedConcern(c)} />
-          <div className="mt-8 sm:mt-12">
-            {concernProducts.length === 0 ? (
-              <div className="text-center py-16 text-[#5A5550] font-serif text-sm">Aucun produit disponible.</div>
-            ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-                {concernProducts.map((p) => <ProductCard key={p.id} product={p} />)}
-              </div>
-            )}
-            {concernProducts.length > 0 && (
-              <div className="text-center mt-8">
-                <button onClick={() => router.push('/shop?concern=' + selectedConcern)} className="inline-flex items-center gap-2 text-sm font-serif font-medium text-[#E8C96A] hover:text-[#C9A84C] transition-colors">
-                  <span>Voir tous les produits</span><ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+
 
       {/* BEST SELLERS */}
       <section className="container-seoh py-16 sm:py-24">
