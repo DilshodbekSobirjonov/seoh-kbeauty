@@ -26,7 +26,7 @@ export default async function middleware(req: NextRequest) {
       if (!parsed || !parsed.adminId) {
         throw new Error('Invalid token payload');
       }
-    } catch (err) {
+    } catch {
       // If signature validation fails or it is expired, force re-login
       return NextResponse.redirect(new URL('/admin/login', req.url));
     }

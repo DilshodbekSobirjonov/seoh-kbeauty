@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireAuth } from '@/lib/auth';
 import ProductForm from './ProductForm';
 
 export default async function NewProductPage() {
@@ -9,6 +10,7 @@ export default async function NewProductPage() {
 
   async function createProduct(formData: FormData) {
     'use server';
+    await requireAuth();
     const name = formData.get('name') as string;
     const slug = formData.get('slug') as string;
     const description = formData.get('description') as string;

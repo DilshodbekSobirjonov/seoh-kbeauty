@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { ShoppingCart, Menu, X, User, Globe, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { ShoppingCart, Menu, X, Globe, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useCart } from './CartContext';
 
@@ -13,216 +13,300 @@ export default function Header() {
   const pathname = usePathname();
   const { items } = useCart();
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0);
-  
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
 
   const selectLanguage = (lang: string) => {
     router.replace(pathname, { locale: lang });
     setLangDropdownOpen(false);
   };
 
-  return (
-    <header className="sticky top-0 z-50 bg-[#0d0d0d] text-white border-b border-[#cca43b]/20 shadow-md">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#cca43b] via-[#e5c56c] to-[#cca43b] text-black py-1.5 px-4 text-xs font-medium text-center tracking-wide">
-        {locale === 'fr' && "Livraison Gratuite partout au Maroc à partir de 500 DH | Paiement à la Livraison (COD)"}
-        {locale === 'en' && "Free Shipping across Morocco for orders over 500 DH | Cash on Delivery (COD)"}
-        {locale === 'ar' && "شحن مجاني في جميع أنحاء المغرب للطلبات فوق 500 درهم | الدفع عند الاستلام"}
-      </div>
+  const navLinks = [
+    { href: '/',                    label: t('home')      },
+    { href: '/shop',                label: t('shopAll')   },
+    { href: '/shop?category=skincare',  label: t('skincare')  },
+    { href: '/shop?category=cosmetics', label: t('cosmetics') },
+    { href: '/story',               label: t('ourStory')  },
+  ];
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          
-          {/* Mobile Menu Icon */}
-          <div className="flex md:hidden">
+  return (
+    <>
+      {/* ─────────── HEADER SHELL ─────────── */}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? 'bg-[#080808]/95 backdrop-blur-xl border-b border-[#1E1E1E] shadow-2xl'
+            : 'bg-[#080808] border-b border-[rgba(201,168,76,0.15)]'
+        }`}
+      >
+        {/* Announcement Banner */}
+        <div className="bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] text-[#080808] py-2 px-4 text-center overflow-hidden">
+          <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase whitespace-nowrap animate-pulse-gold">
+            {locale === 'ar'
+              ? 'شحن مجاني في جميع أنحاء المغرب للطلبات فوق 500 درهم | الدفع عند الاستلام'
+              : locale === 'en'
+              ? 'Free Shipping across Morocco on orders over 500 DH · Cash on Delivery available'
+              : 'Livraison Gratuite partout au Maroc dès 500 DH · Paiement à la Livraison (COD)'}
+          </p>
+        </div>
+
+        {/* ── Main Nav Bar ── */}
+        <div className="container-seoh">
+          {/* MOBILE  — 3-column: [menu] [logo] [cart] */}
+          <div className="flex md:hidden items-center justify-between" style={{ height: 60 }}>
+            {/* Left: Hamburger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-md text-gray-300 hover:text-[#e5c56c] focus:outline-none"
-              aria-label="Toggle mobile menu"
+              className="p-2 -ml-1 rounded-lg text-[#9A9590] hover:text-[#E8C96A] hover:bg-[#161616] transition-all"
+              aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-          </div>
 
-          {/* Logo & Brand Identity */}
-          <Link 
-            href="/" 
-            className="flex items-center space-x-3 cursor-pointer group"
-          >
-            {/* SVG Logo: Namsan Tower + Moroccan Minaret + Cherry Blossoms */}
-            <div className="relative w-12 h-12 flex-shrink-0 bg-black rounded-full border border-[#cca43b]/40 flex items-center justify-center overflow-hidden shadow-inner group-hover:border-[#e5c56c] transition-all">
-              <svg viewBox="0 0 100 100" className="w-10 h-10 text-[#cca43b] group-hover:text-[#e5c56c] transition-colors">
-                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                
-                {/* Bridge */}
-                <path d="M 15 75 Q 50 65 85 75" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M 15 78 Q 50 68 85 78" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.6" />
-                {/* Bridge Pillars */}
-                <line x1="30" y1="71" x2="30" y2="76" stroke="currentColor" strokeWidth="0.8" />
-                <line x1="40" y1="69" x2="40" y2="75" stroke="currentColor" strokeWidth="0.8" />
-                <line x1="60" y1="69" x2="60" y2="75" stroke="currentColor" strokeWidth="0.8" />
-                <line x1="70" y1="71" x2="70" y2="76" stroke="currentColor" strokeWidth="0.8" />
-
-                {/* Left: Seoul Namsan Tower */}
-                <g transform="translate(10, 0)">
-                  <path d="M 26 73 L 28 35 L 30 35 L 32 73 Z" fill="currentColor" opacity="0.8" />
-                  <path d="M 27 35 L 26 28 L 32 28 L 31 35 Z" fill="currentColor" />
-                  <ellipse cx="29" cy="28" rx="5" ry="2.5" fill="currentColor" />
-                  <ellipse cx="29" cy="26" rx="3.5" ry="1.5" fill="currentColor" />
-                  <line x1="29" y1="25" x2="29" y2="10" stroke="currentColor" strokeWidth="1.2" />
-                </g>
-
-                {/* Right: Moroccan Minaret */}
-                <g transform="translate(48, 0)">
-                  <rect x="15" y="32" width="12" height="42" fill="currentColor" opacity="0.9" />
-                  <path d="M 18 42 H 24 M 18 52 H 24 M 18 62 H 24" stroke="black" strokeWidth="0.8" opacity="0.4" />
-                  <rect x="13" y="29" width="16" height="3" fill="currentColor" />
-                  <rect x="17" y="19" width="8" height="10" fill="currentColor" />
-                  <polygon points="17,19 21,11 25,19" fill="currentColor" />
-                  <circle cx="21" cy="9" r="1.5" fill="currentColor" />
-                  <circle cx="21" cy="6" r="1" fill="currentColor" />
-                </g>
-
-                {/* Palm tree details on the right */}
-                <g transform="translate(73, 52)">
-                  <path d="M 5 22 Q 8 10 9 0" fill="none" stroke="currentColor" strokeWidth="1" />
-                  <path d="M 9 0 Q 3 -5 -3 -3" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                  <path d="M 9 0 Q 15 -4 18 0" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                  <path d="M 9 0 Q 12 8 16 11" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                  <path d="M 9 0 Q -1 3 -2 8" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                </g>
-
-                {/* Cherry Blossom Branch (Left) */}
-                <path d="M 16 48 Q 24 45 28 40" fill="none" stroke="currentColor" strokeWidth="0.8" />
-                <circle cx="28" cy="40" r="1.8" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
-                <circle cx="23" cy="45" r="1.2" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
-                <circle cx="19" cy="47" r="1" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
-              </svg>
-              <div className="absolute top-0 right-0 w-3 h-3 bg-[#cca43b] rounded-full flex items-center justify-center">
-                <Sparkles className="w-2.5 h-2.5 text-black animate-pulse" />
-              </div>
-            </div>
-            
-            <div className="flex flex-col select-none">
-              <span className="font-serif text-lg font-bold tracking-widest text-[#cca43b] group-hover:text-[#e5c56c] transition-colors leading-none">
-                SEOH
-              </span>
-              <span className="text-[10px] font-mono tracking-[0.25em] text-gray-400 uppercase">
-                K-Beauty
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex space-x-6 lg:space-x-8 font-sans font-bold text-sm lg:text-base tracking-wide">
-            <Link href="/" className="text-gray-200 hover:text-[#e5c56c] transition-colors py-2 cursor-pointer">
-              {t('home')}
-            </Link>
-            <Link href="/shop" className="text-gray-200 hover:text-[#e5c56c] transition-colors py-2 cursor-pointer">
-              {t('shopAll')}
-            </Link>
-            <Link href="/shop?category=skincare" className="text-gray-200 hover:text-[#e5c56c] transition-colors py-2 cursor-pointer">
-              {t('skincare')}
-            </Link>
-            <Link href="/shop?category=cosmetics" className="text-gray-200 hover:text-[#e5c56c] transition-colors py-2 cursor-pointer">
-              {t('cosmetics')}
-            </Link>
-            <Link href="/story" className="text-gray-200 hover:text-[#e5c56c] transition-colors py-2 cursor-pointer">
-              {t('ourStory')}
-            </Link>
-          </nav>
-
-          {/* Right Accessories */}
-          <div className="flex items-center space-x-4">
-            
-            {/* Language Dropdown Selector */}
-            <div className="relative">
-              <button
-                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="flex items-center space-x-1.5 text-gray-300 hover:text-[#e5c56c] transition-colors focus:outline-none text-xs font-mono py-2 uppercase border border-gray-800 rounded-full px-3"
-              >
-                <Globe className="h-3.5 w-3.5 text-[#cca43b]" />
-                <span>{locale}</span>
-              </button>
-              
-              {langDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-36 rounded-md shadow-lg bg-[#141414] border border-[#cca43b]/30 ring-1 ring-black ring-opacity-5 z-50">
-                  <div className="py-1" role="menu">
-                    <button
-                      onClick={() => selectLanguage('fr')}
-                      className={`w-full text-left px-4 py-2 text-xs transition-colors hover:bg-black hover:text-[#e5c56c] flex justify-between items-center ${locale === 'fr' ? 'text-[#e5c56c] font-bold' : 'text-gray-300'}`}
-                    >
-                      <span>Français (FR)</span>
-                      <span>🇲🇦</span>
-                    </button>
-                    <button
-                      onClick={() => selectLanguage('en')}
-                      className={`w-full text-left px-4 py-2 text-xs transition-colors hover:bg-black hover:text-[#e5c56c] flex justify-between items-center ${locale === 'en' ? 'text-[#e5c56c] font-bold' : 'text-gray-300'}`}
-                    >
-                      <span>English (EN)</span>
-                      <span>🇬🇧</span>
-                    </button>
-                    <button
-                      onClick={() => selectLanguage('ar')}
-                      className={`w-full text-left px-4 py-2 text-xs transition-colors hover:bg-black hover:text-[#e5c56c] flex justify-between items-center ${locale === 'ar' ? 'text-[#e5c56c] font-bold' : 'text-gray-300'}`}
-                    >
-                      <span>العربية (AR)</span>
-                      <span>🇲🇦</span>
-                    </button>
-                  </div>
+            {/* Center: Logo */}
+            <Link href="/" className="flex items-center gap-2.5 group absolute left-1/2 -translate-x-1/2">
+              <div className="relative w-9 h-9 flex-shrink-0 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all">
+                <svg viewBox="0 0 100 100" className="w-7 h-7 text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors">
+                  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
+                  <path d="M 15 75 Q 50 65 85 75" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  <g transform="translate(10, 0)">
+                    <path d="M 26 73 L 28 35 L 30 35 L 32 73 Z" fill="currentColor" opacity="0.8" />
+                    <path d="M 27 35 L 26 28 L 32 28 L 31 35 Z" fill="currentColor" />
+                    <ellipse cx="29" cy="28" rx="5" ry="2.5" fill="currentColor" />
+                    <line x1="29" y1="25" x2="29" y2="10" stroke="currentColor" strokeWidth="1.2" />
+                  </g>
+                  <g transform="translate(48, 0)">
+                    <rect x="15" y="32" width="12" height="42" fill="currentColor" opacity="0.9" />
+                    <rect x="13" y="29" width="16" height="3" fill="currentColor" />
+                    <rect x="17" y="19" width="8" height="10" fill="currentColor" />
+                    <polygon points="17,19 21,11 25,19" fill="currentColor" />
+                    <circle cx="21" cy="9" r="1.5" fill="currentColor" />
+                  </g>
+                </svg>
+                <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#C9A84C] rounded-full flex items-center justify-center">
+                  <Sparkles className="w-1.5 h-1.5 text-black" />
                 </div>
-              )}
-            </div>
-
-            {/* Admin Dashboard Entry */}
-            <Link
-              href="/admin"
-              className="text-gray-400 hover:text-[#e5c56c] transition-colors p-1.5 rounded-full border border-gray-900 hover:border-[#cca43b]/20"
-              title="Admin panel"
-            >
-              <User className="h-4 w-4" />
+              </div>
+              <div className="flex flex-col select-none">
+                <span className="font-serif text-sm font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>
+                <span className="text-[8px] font-mono tracking-[0.25em] text-[#5A5550] uppercase">K-Beauty</span>
+              </div>
             </Link>
 
-            {/* Cart Button */}
+            {/* Right: Cart */}
             <Link
               href="/cart"
-              className="relative p-2.5 rounded-full bg-gradient-to-br from-neutral-900 to-black hover:from-[#cca43b] hover:to-[#e5c56c] border border-[#cca43b]/30 hover:border-[#cca43b] text-white hover:text-black transition-all cursor-pointer shadow-lg hover:shadow-[#cca43b]/10 group"
+              className="relative p-2 rounded-lg bg-[rgba(201,168,76,0.08)] border border-[rgba(201,168,76,0.2)] hover:bg-[rgba(201,168,76,0.15)] hover:border-[rgba(201,168,76,0.4)] text-[#C9A84C] hover:text-[#E8C96A] transition-all"
               id="cart-trigger-btn"
             >
-              <ShoppingCart className="h-5 w-5 group-hover:scale-105 transition-transform" />
+              <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-600 text-white font-mono font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center animate-bounce border border-black shadow">
+                <span className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-[#080808]">
                   {totalItems}
                 </span>
               )}
             </Link>
+          </div>
 
+          {/* DESKTOP — full nav bar */}
+          <div className="hidden md:flex items-center justify-between" style={{ height: 72 }}>
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
+              <div className="relative w-11 h-11 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all">
+                <svg viewBox="0 0 100 100" className="w-9 h-9 text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors">
+                  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="0.75" />
+                  <path d="M 15 75 Q 50 65 85 75" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  <g transform="translate(10, 0)">
+                    <path d="M 26 73 L 28 35 L 30 35 L 32 73 Z" fill="currentColor" opacity="0.8" />
+                    <path d="M 27 35 L 26 28 L 32 28 L 31 35 Z" fill="currentColor" />
+                    <ellipse cx="29" cy="28" rx="5" ry="2.5" fill="currentColor" />
+                    <ellipse cx="29" cy="26" rx="3.5" ry="1.5" fill="currentColor" />
+                    <line x1="29" y1="25" x2="29" y2="10" stroke="currentColor" strokeWidth="1.2" />
+                  </g>
+                  <g transform="translate(48, 0)">
+                    <rect x="15" y="32" width="12" height="42" fill="currentColor" opacity="0.9" />
+                    <rect x="13" y="29" width="16" height="3" fill="currentColor" />
+                    <rect x="17" y="19" width="8" height="10" fill="currentColor" />
+                    <polygon points="17,19 21,11 25,19" fill="currentColor" />
+                    <circle cx="21" cy="9" r="1.5" fill="currentColor" />
+                    <circle cx="21" cy="6" r="1" fill="currentColor" />
+                  </g>
+                  <g transform="translate(73, 52)">
+                    <path d="M 5 22 Q 8 10 9 0" fill="none" stroke="currentColor" strokeWidth="1" />
+                    <path d="M 9 0 Q 3 -5 -3 -3" fill="none" stroke="currentColor" strokeWidth="0.75" />
+                    <path d="M 9 0 Q 15 -4 18 0" fill="none" stroke="currentColor" strokeWidth="0.75" />
+                  </g>
+                  <path d="M 16 48 Q 24 45 28 40" fill="none" stroke="currentColor" strokeWidth="0.8" />
+                  <circle cx="28" cy="40" r="1.8" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
+                  <circle cx="23" cy="45" r="1.2" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
+                </svg>
+                <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-[#C9A84C] rounded-full flex items-center justify-center">
+                  <Sparkles className="w-2 h-2 text-black animate-pulse" />
+                </div>
+              </div>
+              <div className="flex flex-col select-none">
+                <span className="font-serif text-lg font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>
+                <span className="text-[9px] font-mono tracking-[0.25em] text-[#5A5550] uppercase">K-Beauty</span>
+              </div>
+            </Link>
+
+            {/* Nav Links */}
+            <nav className="flex items-center gap-1">
+              {navLinks.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all tracking-wide"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+
+            {/* Right: Lang + Admin + Cart */}
+            <div className="flex items-center gap-3">
+              {/* Language */}
+              <div className="relative">
+                <button
+                  onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                  className="flex items-center gap-1.5 text-[#9A9590] hover:text-[#E8C96A] border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] rounded-full px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-all"
+                >
+                  <Globe className="h-3.5 w-3.5 text-[#C9A84C]" />
+                  <span>{locale}</span>
+                </button>
+                {langDropdownOpen && (
+                  <div className="animate-slide-down absolute right-0 mt-2 w-40 rounded-xl shadow-2xl glass-dark ring-1 ring-black/20 z-50 overflow-hidden">
+                    {[
+                      { code: 'fr', label: 'Français', flag: '🇲🇦' },
+                      { code: 'en', label: 'English',  flag: '🇬🇧' },
+                      { code: 'ar', label: 'العربية',  flag: '🇲🇦' },
+                    ].map(({ code, label, flag }) => (
+                      <button
+                        key={code}
+                        onClick={() => selectLanguage(code)}
+                        className={`w-full text-left px-4 py-2.5 text-xs flex justify-between items-center transition-all hover:bg-[#161616] ${
+                          locale === code ? 'text-[#E8C96A] font-bold' : 'text-[#9A9590]'
+                        }`}
+                      >
+                        <span className="font-mono">{label}</span>
+                        <span>{flag}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Admin */}
+              <Link
+                href="/admin"
+                className="text-[#5A5550] hover:text-[#E8C96A] text-xs font-mono uppercase tracking-wider transition-colors px-2 py-1.5"
+                title="Admin"
+              >
+                Admin
+              </Link>
+
+              {/* Cart */}
+              <Link
+                href="/cart"
+                className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(201,168,76,0.10)] border border-[rgba(201,168,76,0.25)] hover:bg-[rgba(201,168,76,0.18)] hover:border-[rgba(201,168,76,0.5)] text-[#C9A84C] hover:text-[#E8C96A] transition-all cursor-pointer shadow-sm"
+                id="cart-trigger-btn"
+              >
+                <ShoppingCart className="h-4.5 w-4.5" />
+                <span className="text-xs font-mono font-bold">
+                  {totalItems > 0 ? `${totalItems}` : '0'}
+                </span>
+                {totalItems > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-[#080808]">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Menu Panel */}
+      {/* ─────────── MOBILE DRAWER OVERLAY ─────────── */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#0d0d0d] border-t border-[#cca43b]/10 px-4 pt-2 pb-6 space-y-2">
-          <Link onClick={() => setMobileMenuOpen(false)} href="/" className="block w-full text-left px-3 py-2.5 rounded-md text-base font-medium text-gray-300 hover:text-[#e5c56c] hover:bg-neutral-900">
-            {t('home')}
-          </Link>
-          <Link onClick={() => setMobileMenuOpen(false)} href="/shop" className="block w-full text-left px-3 py-2.5 rounded-md text-base font-medium text-gray-300 hover:text-[#e5c56c] hover:bg-neutral-900">
-            {t('shopAll')}
-          </Link>
-          <Link onClick={() => setMobileMenuOpen(false)} href="/shop?category=skincare" className="block w-full text-left px-3 py-2.5 rounded-md text-base font-medium text-gray-300 hover:text-[#e5c56c] hover:bg-neutral-900">
-            {t('skincare')}
-          </Link>
-          <Link onClick={() => setMobileMenuOpen(false)} href="/shop?category=cosmetics" className="block w-full text-left px-3 py-2.5 rounded-md text-base font-medium text-gray-300 hover:text-[#e5c56c] hover:bg-neutral-900">
-            {t('cosmetics')}
-          </Link>
-          <Link onClick={() => setMobileMenuOpen(false)} href="/story" className="block w-full text-left px-3 py-2.5 rounded-md text-base font-medium text-gray-300 hover:text-[#e5c56c] hover:bg-neutral-900">
-            {t('ourStory')}
-          </Link>
+        <div
+          className="fixed inset-0 z-40 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+
+          {/* Drawer panel — slides in from left */}
+          <div
+            className="animate-slide-in-right absolute right-0 top-0 h-full w-[82vw] max-w-xs glass-dark flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between p-5 border-b border-[#1E1E1E]">
+              <div>
+                <span className="font-serif text-base font-bold text-[#C9A84C] tracking-widest">SEOH</span>
+                <p className="text-[9px] font-mono text-[#5A5550] tracking-widest uppercase">K-Beauty</p>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 rounded-lg text-[#5A5550] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Nav Links */}
+            <nav className="flex-1 p-5 space-y-1">
+              {navLinks.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center px-4 py-3.5 rounded-xl text-sm font-medium text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all tracking-wide border border-transparent hover:border-[#1E1E1E]"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+
+            {/* Bottom: Language + Divider */}
+            <div className="p-5 border-t border-[#1E1E1E] space-y-3">
+              <p className="section-label mb-2">Langue</p>
+              <div className="flex gap-2">
+                {[
+                  { code: 'fr', flag: '🇲🇦', label: 'FR' },
+                  { code: 'en', flag: '🇬🇧', label: 'EN' },
+                  { code: 'ar', flag: '🇲🇦', label: 'AR' },
+                ].map(({ code, flag, label }) => (
+                  <button
+                    key={code}
+                    onClick={() => { selectLanguage(code); setMobileMenuOpen(false); }}
+                    className={`flex-1 flex flex-col items-center gap-1 py-2.5 rounded-xl border text-xs font-mono font-bold transition-all ${
+                      locale === code
+                        ? 'border-[rgba(201,168,76,0.5)] bg-[rgba(201,168,76,0.10)] text-[#E8C96A]'
+                        : 'border-[#1E1E1E] text-[#5A5550] hover:border-[#2a2a2a] hover:text-[#9A9590]'
+                    }`}
+                  >
+                    <span className="text-base">{flag}</span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

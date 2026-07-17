@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-
+import { requireAuth } from '@/lib/auth';
 export default async function AdminTestimonials() {
   const testimonials = await prisma.testimonial.findMany({
     orderBy: { createdAt: 'desc' }
@@ -8,6 +8,7 @@ export default async function AdminTestimonials() {
 
   async function createTestimonial(formData: FormData) {
     'use server';
+    await requireAuth();
     const name = formData.get('name') as string;
     const quote = formData.get('quote') as string;
     const photoOrVideoUrl = formData.get('photoOrVideoUrl') as string;
@@ -68,7 +69,7 @@ export default async function AdminTestimonials() {
                 {testimonials.map(t => (
                   <tr key={t.id} className="hover:bg-neutral-900/50 transition-colors text-sm group">
                     <td className="p-5 font-medium text-neutral-200 whitespace-nowrap">{t.name}</td>
-                    <td className="p-5 text-neutral-400 italic text-sm leading-relaxed">"{t.quote}"</td>
+                    <td className="p-5 text-neutral-400 italic text-sm leading-relaxed">&quot;{t.quote}&quot;</td>
                   </tr>
                 ))}
               </tbody>

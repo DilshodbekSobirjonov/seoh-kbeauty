@@ -1,11 +1,9 @@
 'use client';
 import { useCart } from '@/components/CartContext';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
-  const router = useRouter();
   
   const [formData, setFormData] = useState({
     name: '',
@@ -33,7 +31,7 @@ export default function CheckoutPage() {
       } else {
         alert('Failed to place order: ' + data.error);
       }
-    } catch (err) {
+    } catch {
       alert('An error occurred. Please try again.');
     }
     setIsSubmitting(false);

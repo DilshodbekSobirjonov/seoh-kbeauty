@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-
+import Link from 'next/link';
 interface Category {
   id: string;
   name: string;
@@ -42,9 +42,9 @@ export default function ProductForm({ categories, createProductAction }: { categ
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
-        <a href="/admin/products" className="text-zinc-400 hover:text-zinc-100 p-2 rounded-md hover:bg-zinc-900 transition-colors">
+        <Link href="/admin/products" className="text-zinc-400 hover:text-zinc-100 p-2 rounded-md hover:bg-zinc-900 transition-colors">
           <ArrowLeft className="w-4 h-4" />
-        </a>
+        </Link>
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">Add Product</h1>
           <p className="text-xs text-zinc-500 font-sans">Create a new item in your store catalog.</p>
@@ -143,12 +143,12 @@ export default function ProductForm({ categories, createProductAction }: { categ
 
         {/* Submit Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-zinc-900">
-          <a
+          <Link
             href="/admin/products"
             className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-100 rounded-md hover:bg-zinc-900 transition-colors"
           >
             Cancel
-          </a>
+          </Link>
           <button
             type="submit"
             disabled={isPending}

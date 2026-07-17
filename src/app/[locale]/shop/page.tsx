@@ -7,7 +7,7 @@ export default async function ShopPage({
 }) {
   const { category, concern } = await searchParams;
 
-  const whereClause: any = {};
+  const whereClause: { category?: { slug: string }; skinConcern?: string } = {};
   if (category) {
     whereClause.category = { slug: category };
   }

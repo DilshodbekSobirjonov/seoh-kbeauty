@@ -31,8 +31,8 @@ export async function login(formData: FormData) {
     });
 
     return { success: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Login action error:', err);
-    return { error: err.message || 'An unexpected error occurred. Please verify your database connection.' };
+    return { error: err instanceof Error ? err.message : 'An unexpected error occurred. Please verify your database connection.' };
   }
 }

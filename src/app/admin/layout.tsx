@@ -1,19 +1,26 @@
-import '../globals.css';
+﻿import '../globals.css';
 import { cookies } from 'next/headers';
+import Link from 'next/link';
+import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles } from 'lucide-react';
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const navItems = [
+  { href: '/admin',               icon: LayoutDashboard, label: 'Dashboard'    },
+  { href: '/admin/products',      icon: Package,         label: 'Products'     },
+  { href: '/admin/categories',    icon: Tag,             label: 'Categories'   },
+  { href: '/admin/orders',        icon: ShoppingBag,     label: 'Orders'       },
+  { href: '/admin/testimonials',  icon: MessageSquare,   label: 'Testimonials' },
+  { href: '/admin/videos',        icon: Video,           label: 'Videos'       },
+  { href: '/admin/faqs',          icon: HelpCircle,      label: 'FAQs'         },
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const session = cookieStore.get('seoh_admin_session');
 
-  // If there's no session, we don't show the sidebar (e.g. for login page)
   if (!session) {
     return (
       <html lang="en">
-        <body className="bg-background text-foreground antialiased min-h-screen">
+        <body style={{ background: 'var(--black-deep)', color: 'var(--text-primary)' }} className="antialiased min-h-screen">
           {children}
         </body>
       </html>
@@ -22,36 +29,89 @@ export default async function AdminLayout({
 
   return (
     <html lang="en">
-      <body className="bg-[#050505] text-white antialiased min-h-screen flex selection:bg-[#cca43b]/30">
-        {/* Admin Sidebar */}
-        <aside className="w-64 bg-neutral-950 text-white flex flex-col border-r border-neutral-900">
-          <div className="p-6 border-b border-neutral-900 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full border border-zinc-700 flex items-center justify-center text-zinc-100 font-bold text-xs font-sans">
-              S
+      <body className="antialiased min-h-screen flex" style={{ background: 'var(--black-deep)', color: 'var(--text-primary)' }}>
+
+        {/* ── Sidebar ── */}
+        <aside
+          className="hidden md:flex w-56 lg:w-60 flex-shrink-0 flex-col glass-panel"
+          style={{ borderRight: '1px solid rgba(255,255,255,0.05)', minHeight: '100vh', position: 'sticky', top: 0 }}
+        >
+          {/* Logo */}
+          <div className="p-5 lg:p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-[rgba(201,168,76,0.15)] border border-[rgba(201,168,76,0.3)] flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-[#C9A84C]" />
+              </div>
+              <div>
+                <p className="text-xs font-bold font-mono tracking-[0.15em] text-[#C9A84C] uppercase">SEOH</p>
+                <p className="text-[9px] font-mono text-[#5A5550] tracking-wider uppercase">Admin Panel</p>
+              </div>
             </div>
-            <h1 className="text-sm font-semibold tracking-wider text-zinc-100 uppercase font-sans">SEOH Admin</h1>
           </div>
-          <nav className="flex-1 p-4 space-y-1">
-            <a href="/admin" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Dashboard</a>
-            <a href="/admin/products" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Products</a>
-            <a href="/admin/categories" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Categories</a>
-            <a href="/admin/orders" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Orders</a>
-            <a href="/admin/testimonials" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Testimonials</a>
-            <a href="/admin/videos" className="block px-4 py-3 rounded-lg hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono text-neutral-400 hover:text-white">Videos</a>
+
+          {/* Nav */}
+          <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+            <p className="px-3 pt-3 pb-2 text-[9px] font-mono text-[#3A3A38] uppercase tracking-[0.18em] font-bold">Navigation</p>
+            {navItems.map(({ href, icon: Icon, label }) => (
+              <Link key={href} href={href} className="admin-nav-item">
+                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                <span>{label}</span>
+              </Link>
+            ))}
           </nav>
-          <div className="p-4 border-t border-neutral-900">
+
+          {/* Footer */}
+          <div className="p-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <div className="mb-3 px-3">
+              <p className="text-[10px] font-mono text-[#5A5550] uppercase tracking-wider">Signed in as</p>
+              <p className="text-xs text-[#9A9590] font-medium mt-0.5">SEOH Admin</p>
+            </div>
             <form action="/api/admin/logout" method="POST">
-              <button type="submit" className="w-full text-left px-4 py-3 rounded-lg text-[#cca43b] hover:bg-neutral-900 transition-colors uppercase tracking-widest text-[10px] font-mono font-bold">
-                Logout
+              <button
+                type="submit"
+                className="admin-nav-item w-full text-red-400 hover:text-red-300 hover:bg-red-950/20"
+                style={{ borderLeftColor: 'transparent' }}
+              >
+                <LogOut className="h-3.5 w-3.5 flex-shrink-0" />
+                <span>Logout</span>
               </button>
             </form>
           </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 bg-[#050505] p-10 overflow-y-auto">
-          {children}
-        </main>
+        {/* ── Main Content Area ── */}
+        <div className="flex-1 flex flex-col min-h-screen overflow-hidden">
+          {/* Top bar (mobile + breadcrumb) */}
+          <header
+            className="flex items-center justify-between px-5 lg:px-8 py-4 glass-dark"
+            style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', position: 'sticky', top: 0, zIndex: 40 }}
+          >
+            {/* Mobile: logo */}
+            <div className="flex items-center gap-3 md:hidden">
+              <div className="w-7 h-7 rounded-lg bg-[rgba(201,168,76,0.15)] border border-[rgba(201,168,76,0.3)] flex items-center justify-center">
+                <Sparkles className="h-3.5 w-3.5 text-[#C9A84C]" />
+              </div>
+              <span className="text-xs font-bold font-mono tracking-wider text-[#C9A84C] uppercase">SEOH Admin</span>
+            </div>
+            {/* Desktop: breadcrumb placeholder */}
+            <div className="hidden md:flex items-center gap-2 text-[10px] font-mono text-[#5A5550] uppercase tracking-wider">
+              <span>SEOH</span>
+              <span>/</span>
+              <span className="text-[#9A9590]">Admin</span>
+            </div>
+            <Link
+              href="/"
+              className="text-[9px] font-mono text-[#5A5550] hover:text-[#C9A84C] uppercase tracking-wider transition-colors flex items-center gap-1"
+            >
+              View Store &rarr;
+            </Link>
+          </header>
+
+          {/* Page Content */}
+          <main className="flex-1 p-5 lg:p-8 overflow-y-auto" style={{ background: 'var(--black-deep)' }}>
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );

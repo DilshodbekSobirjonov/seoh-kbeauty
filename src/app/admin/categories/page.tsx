@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-
+import { requireAuth } from '@/lib/auth';
 export default async function AdminCategories() {
   const categories = await prisma.category.findMany({
     orderBy: { createdAt: 'desc' }
@@ -8,6 +8,7 @@ export default async function AdminCategories() {
 
   async function createCategory(formData: FormData) {
     'use server';
+    await requireAuth();
     const name = formData.get('name') as string;
     const slug = name
       .toLowerCase()

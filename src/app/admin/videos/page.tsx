@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-
+import { requireAuth } from '@/lib/auth';
 export default async function AdminVideos() {
   const products = await prisma.product.findMany({ select: { id: true, name: true } });
   const videos = await prisma.productVideo.findMany({
@@ -10,6 +10,7 @@ export default async function AdminVideos() {
 
   async function createVideo(formData: FormData) {
     'use server';
+    await requireAuth();
     const productId = formData.get('productId') as string;
     const videoUrl = formData.get('videoUrl') as string;
 

@@ -28,7 +28,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const saved = localStorage.getItem('seoh_cart');
     if (saved) {
-      try { setItems(JSON.parse(saved)); } catch(e) {}
+      try { 
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setItems(JSON.parse(saved)); 
+      } catch {
+        // ignore parse error
+      }
     }
     setIsLoaded(true);
   }, []);
