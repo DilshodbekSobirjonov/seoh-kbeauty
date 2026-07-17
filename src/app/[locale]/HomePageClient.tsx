@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 interface Product { id: string; name: string; price: number; images: string[]; skinConcern?: string | null; category: { slug: string }; slug: string; stock: number; }
-interface Testimonial { id: string; name: string; quote: string; photoUrl?: string }
+interface Testimonial { id: string; name: string; quote: string; photoOrVideoUrl?: string }
 interface ProductVideo { id: string; videoUrl: string; product?: Product }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
