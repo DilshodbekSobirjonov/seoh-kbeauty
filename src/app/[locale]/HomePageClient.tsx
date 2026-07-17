@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
@@ -52,58 +52,77 @@ export default function HomePageClient({ products, testimonials, productVideos, 
     <div style={{ background: 'var(--black-deep)' }} className="text-[#F2EDE4] min-h-screen">
 
       {/* HERO */}
-      <section className="relative min-h-[92vh] flex items-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?auto=format&fit=crop&w=1920&q=80"
-            alt="SEOH K-Beauty Hero"
-            className="w-full h-full object-cover object-center"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/85 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-[#080808]/50" />
-          <div className="absolute right-[5%] top-[20%] w-[500px] h-[500px] rounded-full bg-[rgba(201,168,76,0.07)] blur-[120px] pointer-events-none" />
-        </div>
+      <section className="relative min-h-[90vh] flex items-center py-12 lg:py-20 overflow-hidden">
+        {/* Subtle, premium background lighting to prevent flat look */}
+        <div className="absolute right-[5%] top-[10%] w-[600px] h-[600px] rounded-full bg-[rgba(201,168,76,0.04)] blur-[150px] pointer-events-none" />
+        <div className="absolute left-[-10%] bottom-[10%] w-[500px] h-[500px] rounded-full bg-[rgba(255,255,255,0.02)] blur-[120px] pointer-events-none" />
 
-        <div className="absolute top-0 right-0 w-72 h-72 opacity-10 pointer-events-none z-10 hidden md:block">
-          <svg viewBox="0 0 120 120" fill="none" stroke="#C9A84C" strokeWidth="0.5">
-            <path d="M120,0 C100,0 75,10 65,30 C55,50 40,80 0,120" />
-            <path d="M120,0 C105,5 85,25 80,45 C75,65 60,100 0,120" />
-            <circle cx="105" cy="15" r="1.5" fill="#C9A84C" />
-            <circle cx="85" cy="35" r="1" fill="#C9A84C" />
-          </svg>
-        </div>
-
-        <div className="container-seoh relative z-10 py-20 sm:py-28">
-          <div className="inline-flex items-center gap-2 bg-[rgba(201,168,76,0.10)] border border-[rgba(201,168,76,0.25)] rounded-full px-4 py-1.5 mb-6 animate-fade-in-up">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] animate-pulse-gold" />
-            <span className="text-[10px] font-mono text-[#C9A84C] tracking-[0.18em] uppercase">서울에서 모로코까지</span>
-          </div>
-
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[4rem] font-bold tracking-tight leading-[1.05] max-w-2xl mb-5 animate-fade-in-up delay-100">
-            <span className="shimmer-gold">{mainTitle}:</span>
-            {italicTitle && (
-              <span className="block text-[#F2EDE4] italic font-normal mt-2 leading-tight">
-                {italicTitle}
+        <div className="container-seoh w-full relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-13 items-center">
+            
+            {/* Left Column: Premium Editorial Typography */}
+            <div className="lg:col-span-7 space-y-6 sm:space-y-8 animate-fade-in-up">
+              {/* Clean uppercase brand tag - NO cheap pulsing dot badge */}
+              <span className="font-mono text-[10px] sm:text-xs font-bold tracking-[0.25em] text-[#C9A84C] uppercase block">
+                {locale === 'ar' ? 'من سيول إلى الدار البيضاء' : 'DE SEOUL À CASABLANCA'}
               </span>
-            )}
-          </h1>
 
-          <p className="text-sm sm:text-base text-[#9A9590] max-w-md leading-relaxed mb-8 font-light animate-fade-in-up delay-200">
-            {t('heroSubtitle')}
-          </p>
+              <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-semibold text-[#F2EDE4] leading-[1.08] tracking-tight max-w-2xl">
+                <span className="shimmer-gold font-bold block">{mainTitle}</span>
+                {italicTitle && (
+                  <span className="block text-[#F2EDE4] italic font-normal mt-2">
+                    {italicTitle}
+                  </span>
+                )}
+              </h1>
 
-          <div className="flex flex-col sm:flex-row gap-3 animate-fade-in-up delay-300">
-            <Link href="/shop" className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-xs font-mono font-bold text-black uppercase tracking-widest bg-[#C9A84C] hover:bg-[#E8C96A] rounded-full transition-all hover:scale-105 active:scale-95 shadow-xl w-full sm:w-auto">
-              {t('heroCta')} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link href="/story" className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-xs font-mono font-bold text-[#C9A84C] uppercase tracking-widest border border-[rgba(201,168,76,0.4)] hover:border-[rgba(201,168,76,0.7)] hover:bg-[rgba(201,168,76,0.06)] rounded-full transition-all hover:scale-105 active:scale-95 w-full sm:w-auto">
-              {t('ourStory')}
-            </Link>
+              <p className="text-sm sm:text-base text-[#9A9590] max-w-lg leading-relaxed font-light font-sans">
+                {t('heroSubtitle')}
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <Link href="/shop" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[10px] font-mono font-bold text-black uppercase tracking-[0.15em] bg-[#C9A84C] hover:bg-[#E8C96A] rounded-full transition-all hover:scale-105 active:scale-95 shadow-[0_4px_20px_rgba(201,168,76,0.25)] w-full sm:w-auto">
+                  {t('heroCta')} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/story" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[10px] font-mono font-bold text-[#C9A84C] uppercase tracking-[0.15em] border border-[rgba(201,168,76,0.35)] hover:border-[rgba(201,168,76,0.7)] hover:bg-[rgba(201,168,76,0.06)] rounded-full transition-all hover:scale-105 active:scale-95 w-full sm:w-auto">
+                  {t('ourStory')}
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Premium framed product image with offset giftset badge */}
+            <div className="lg:col-span-5 relative mt-6 lg:mt-0">
+              <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/5] rounded-[24px] overflow-hidden border border-[rgba(201,168,76,0.25)] shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8)] group">
+                <img
+                  src="/images/seoul-casablanca-hero.jpg"
+                  alt="SEOH K-Beauty Premium Products"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+              </div>
+
+              {/* Offset card showcasing the gift set box */}
+              <div className="absolute -top-4 -left-4 bg-black/90 backdrop-blur-md border border-[rgba(201,168,76,0.3)] rounded-2xl p-3 flex items-center gap-3 shadow-2xl animate-fade-in-up delay-200">
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#161616] border border-[#1E1E1E] flex-shrink-0">
+                  <img
+                    src="/images/giftbox-hero.jpg"
+                    alt="SEOH Giftset Box"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <p className="text-[9px] font-mono text-[#C9A84C] tracking-widest uppercase font-bold">PRESTIGE</p>
+                  <p className="text-xs font-serif font-bold text-[#F2EDE4]">Coffret Cadeau</p>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-20 pointer-events-none">
+        {/* Scroll Indicator */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-20 pointer-events-none">
           <span className="text-[8px] font-mono tracking-[0.3em] text-[rgba(201,168,76,0.7)] uppercase font-bold">SCROLL</span>
           <div className="animate-scroll-caret text-[rgba(201,168,76,0.6)]">
             <ChevronDown className="h-4 w-4" />
@@ -147,7 +166,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
           {[
             { href: '/shop?category=skincare', img: 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=600&q=80', tag: 'Collection Eclat', title: t('skincare'), desc: 'Hydratation profonde, ampoules apaisantes et essences de Seoul.' },
             { href: '/shop?category=cosmetics', img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=600&q=80', tag: 'Glass Skin Finish', title: t('cosmetics'), desc: 'Teint parfait cushion, encres a levres et textures ultra-legeres.' },
-            { href: '/shop?category=gift-sets', img: 'https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?auto=format&fit=crop&w=600&q=80', tag: 'Pret a Offrir', title: t('giftSets'), desc: 'Des coffrets prestige exclusifs alliant rituels et ecrins luxueux.' },
+            { href: '/shop?category=gift-sets', img: '/images/giftbox-hero.jpg', tag: 'Pret a Offrir', title: t('giftSets'), desc: 'Des coffrets prestige exclusifs alliant rituels et ecrins luxueux.' },
           ].map(({ href, img, tag, title, desc }) => (
             <Link key={href} href={href} className="group relative flex-shrink-0 w-[72vw] sm:w-auto h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.45)] cursor-pointer shadow-xl transition-all duration-300">
               <img src={img} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" referrerPolicy="no-referrer" />

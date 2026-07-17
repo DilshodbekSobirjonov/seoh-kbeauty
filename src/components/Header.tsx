@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
 import { ShoppingCart, Menu, X, Globe, Sparkles } from 'lucide-react';
@@ -52,7 +52,7 @@ export default function Header() {
       >
         {/* Announcement Banner */}
         <div className="bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] text-[#080808] py-2 px-4 text-center overflow-hidden">
-          <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase whitespace-nowrap animate-pulse-gold">
+          <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase whitespace-nowrap">
             {locale === 'ar'
               ? 'شحن مجاني في جميع أنحاء المغرب للطلبات فوق 500 درهم | الدفع عند الاستلام'
               : locale === 'en'
@@ -94,9 +94,6 @@ export default function Header() {
                     <circle cx="21" cy="9" r="1.5" fill="currentColor" />
                   </g>
                 </svg>
-                <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#C9A84C] rounded-full flex items-center justify-center">
-                  <Sparkles className="w-1.5 h-1.5 text-black" />
-                </div>
               </div>
               <div className="flex flex-col select-none">
                 <span className="font-serif text-sm font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>
@@ -152,9 +149,6 @@ export default function Header() {
                   <circle cx="28" cy="40" r="1.8" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
                   <circle cx="23" cy="45" r="1.2" fill="#ffb7c5" stroke="currentColor" strokeWidth="0.4" />
                 </svg>
-                <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-[#C9A84C] rounded-full flex items-center justify-center">
-                  <Sparkles className="w-2 h-2 text-black animate-pulse" />
-                </div>
               </div>
               <div className="flex flex-col select-none">
                 <span className="font-serif text-lg font-bold tracking-widest text-[#C9A84C] group-hover:text-[#E8C96A] transition-colors leading-none">SEOH</span>
