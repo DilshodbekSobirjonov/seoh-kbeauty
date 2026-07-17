@@ -42,7 +42,7 @@ export default async function ShopPage({
           <ul className="space-y-1">
             <li>
               <a
-                href="?category="
+                href={concern ? `?concern=${encodeURIComponent(concern)}` : '?'}
                 className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                   !category
                     ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
@@ -55,7 +55,7 @@ export default async function ShopPage({
             {categories.map(cat => (
               <li key={cat.id}>
                 <a
-                  href={`?category=${cat.slug}${concern ? `&concern=${concern}` : ''}`}
+                  href={`?category=${cat.slug}${concern ? `&concern=${encodeURIComponent(concern)}` : ''}`}
                   className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                     category === cat.slug
                       ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
@@ -75,7 +75,7 @@ export default async function ShopPage({
           <ul className="space-y-1">
             <li>
               <a
-                href={`?${category ? `category=${category}` : ''}`}
+                href={category ? `?category=${category}` : '?'}
                 className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                   !concern
                     ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
@@ -88,7 +88,7 @@ export default async function ShopPage({
             {skinConcerns.map(c => (
               <li key={c}>
                 <a
-                  href={`?concern=${c}${category ? `&category=${category}` : ''}`}
+                  href={`?concern=${encodeURIComponent(c)}${category ? `&category=${category}` : ''}`}
                   className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
                     concern === c
                       ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'

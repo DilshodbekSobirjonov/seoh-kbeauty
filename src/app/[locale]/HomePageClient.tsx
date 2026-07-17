@@ -203,41 +203,34 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
       {/* UGC VIDEOS */}
       {productVideos.length > 0 && (
-        <section style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)' }} className="py-16 sm:py-20 overflow-hidden">
+        <section className="py-16 sm:py-24" style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)' }}>
           <div className="container-seoh">
-            <div className="flex items-end justify-between mb-8 sm:mb-12">
-              <div>
-                <span className="section-label">UGC REELS</span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#F2EDE4] mt-2">{t('ugcTitle')}</h2>
-                <p className="text-xs text-[#5A5550] mt-1.5 font-mono">{t('ugcSub')}</p>
+            <div className="text-center mb-10">
+              <div className="flex items-center justify-center gap-1.5 mb-2">
+                {[1, 2, 3, 4, 5].map(s => <Star key={s} className="h-4 w-4 text-[#E8C96A] fill-current" />)}
+                <span className="text-xs font-mono font-bold text-[#E8C96A] ml-1 uppercase tracking-wider">Noté 4.9 sur 5 étoiles • 1,971 Avis</span>
               </div>
-              <div className="flex gap-2">
-                {(['left','right'] as const).map(dir => (
-                  <button key={dir} onClick={() => handleUgcScroll(dir)} className="p-2.5 rounded-full border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.4)] hover:bg-[rgba(201,168,76,0.06)] transition-all text-[#9A9590] hover:text-[#F2EDE4]">
-                    {dir === 'left' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  </button>
-                ))}
-              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#F2EDE4]">Nos produits en action</h2>
             </div>
-            <div ref={ugcScrollRef} className="flex overflow-x-auto gap-4 pb-6 scrollbar-thin" style={{ scrollbarWidth: 'none' }}>
+            
+            <div className="flex overflow-x-auto lg:grid lg:grid-cols-4 gap-4 pb-6 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
               {productVideos.map((video) => (
-                <div key={video.id} className="w-[260px] flex-shrink-0 bg-[#161616] rounded-2xl border border-[#1E1E1E] p-3 flex flex-col gap-3 hover:border-[rgba(201,168,76,0.3)] transition-all group">
-                  <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-black">
-                    <video src={video.videoUrl} loop muted playsInline autoPlay className="w-full h-full object-cover" />
-                    <div className="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-sm p-1.5 rounded-full">
-                      <VolumeX className="h-3 w-3 text-white/70" />
+                <div key={video.id} className="w-[280px] lg:w-auto flex-shrink-0 bg-[#080808] rounded-[20px] shadow-2xl overflow-hidden flex flex-col group border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] transition-all">
+                  <div className="relative aspect-[9/16] bg-black overflow-hidden">
+                    <video src={video.videoUrl} loop muted playsInline autoPlay className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm p-2 rounded-full border border-[#1E1E1E] cursor-pointer hover:bg-black/80 transition-colors">
+                      <VolumeX className="h-4 w-4 text-white" />
                     </div>
                   </div>
                   {video.product && (
-                    <div onClick={() => router.push('/shop')} className="flex items-center gap-2.5 cursor-pointer bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(201,168,76,0.05)] p-2.5 rounded-xl border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.25)] transition-all">
-                      <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#1E1E1E] flex-shrink-0">
+                    <div onClick={() => router.push('/shop')} className="p-4 cursor-pointer bg-[#080808] hover:bg-[#161616] transition-colors flex items-center gap-3 border-t border-[#1E1E1E]">
+                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#1E1E1E] flex-shrink-0 border border-[#2A2A2A]">
                         <img src={video.product.images?.[0] ?? ''} alt={video.product.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-grow min-w-0">
-                        <h4 className="text-xs font-serif font-bold text-[#F2EDE4] truncate group-hover:text-[#C9A84C] transition-colors">{video.product.name}</h4>
-                        <p className="text-[10px] font-mono text-[#E8C96A]">{video.product.price} MAD</p>
+                        <h4 className="text-sm font-serif font-bold text-[#F2EDE4] truncate group-hover:text-[#C9A84C] transition-colors">{video.product.name}</h4>
+                        <p className="text-xs font-mono font-bold text-[#E8C96A] mt-0.5">{video.product.price.toFixed(2)} MAD</p>
                       </div>
-                      <Play className="h-3 w-3 text-[#C9A84C] fill-current flex-shrink-0" />
                     </div>
                   )}
                 </div>
@@ -249,33 +242,34 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
       {/* TESTIMONIALS */}
       {testimonials.length > 0 && (
-        <section style={{ borderTop: '1px solid var(--black-border)' }} className="py-16 sm:py-24">
+        <section className="py-16 sm:py-24" style={{ borderTop: '1px solid var(--black-border)' }}>
           <div className="container-seoh">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="section-label">{t('expertRecom')}</span>
-              <h2 className="font-serif text-2xl sm:text-4xl font-bold text-[#F2EDE4] mt-2">L&apos;Appui Dermatologique Certifie</h2>
-              <p className="text-sm text-[#5A5550] mt-2.5 font-medium">{t('expertSub')}</p>
-              <div className="gold-divider mx-auto" />
+            <div className="text-center mb-10">
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#F2EDE4]">Avis Clients</h2>
+              <div className="gold-divider mx-auto mt-4" />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {testimonials.map((test) => (
-                <div key={test.id} className="glass-dark rounded-2xl p-6 flex flex-col gap-5 hover:border-[rgba(201,168,76,0.25)] transition-all" style={{ border: '1px solid #1E1E1E' }}>
-                  <div className="font-serif text-6xl text-[rgba(201,168,76,0.18)] leading-none select-none -mb-3">&ldquo;</div>
-                  <p className="text-sm text-[#9A9590] font-serif leading-relaxed italic flex-grow">{test.quote}</p>
-                  <div className="flex items-center gap-3 pt-4 border-t border-[#1E1E1E]">
-                    <div className="w-12 h-12 rounded-full overflow-hidden bg-[#161616] border-2 border-[rgba(201,168,76,0.4)] flex-shrink-0">
-                      <img src={test.photoUrl ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=100&q=80'} alt={test.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {testimonials.slice(0, 8).map((test) => (
+                <div key={test.id} className="bg-[#161616] rounded-2xl p-4 flex flex-col h-full border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] hover:shadow-lg transition-all duration-300">
+                  <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-black mb-4 border border-[#1E1E1E]">
+                    <img src={test.photoOrVideoUrl || 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80'} alt={test.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" referrerPolicy="no-referrer" />
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center justify-center gap-1 mb-2">
+                      {[1, 2, 3, 4, 5].map((s) => <Star key={s} className="w-3.5 h-3.5 text-[#E8C96A] fill-current" />)}
                     </div>
-                    <div>
-                      <h4 className="font-serif text-sm font-bold text-[#F2EDE4]">{test.name}</h4>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <Star className="h-3 w-3 text-[#E8C96A] fill-current" />
-                        <span className="text-[9px] font-mono text-[#C9A84C] uppercase tracking-wider font-bold">Expert Certifie</span>
-                      </div>
+                    <h4 className="text-center font-serif font-bold text-[#C9A84C] text-sm mb-3">{test.name}</h4>
+                    <div className="flex-1">
+                      <p className="text-[#9A9590] text-xs leading-relaxed font-serif text-center italic">{test.quote}</p>
                     </div>
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="flex justify-center mt-10">
+              <Link href="/reviews" className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-8 rounded-[4px] transition-all hover:translate-y-[-2px] shadow-[0_4px_20px_rgba(201,168,76,0.15)]">
+                Voir tous les avis
+              </Link>
             </div>
           </div>
         </section>
