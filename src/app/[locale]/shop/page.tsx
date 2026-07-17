@@ -25,7 +25,7 @@ export default async function ShopPage({
   const categories = await prisma.category.findMany();
   // Get unique skin concerns
   const allProducts = await prisma.product.findMany({ select: { skinConcern: true } });
-  const skinConcerns = Array.from(new Set(allProducts.map(p => p.skinConcern).filter(Boolean)));
+  const skinConcerns = Array.from(new Set(allProducts.map(p => p.skinConcern).filter((c): c is string => Boolean(c))));
 
   return (
     <div className="container-seoh py-12 lg:py-20 flex flex-col md:flex-row gap-8 lg:gap-13">
