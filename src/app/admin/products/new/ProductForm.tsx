@@ -8,8 +8,12 @@ interface Category {
   id: string;
   name: string;
 }
+interface Brand {
+  id: string;
+  name: string;
+}
 
-export default function ProductForm({ categories, createProductAction }: { categories: Category[], createProductAction: (formData: FormData) => Promise<void> }) {
+export default function ProductForm({ categories, brands, createProductAction }: { categories: Category[], brands: Brand[], createProductAction: (formData: FormData) => Promise<void> }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [isPending, setIsPending] = useState(false);
@@ -108,37 +112,56 @@ export default function ProductForm({ categories, createProductAction }: { categ
             <select
               required
               name="categoryId"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors cursor-pointer"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
             >
-              {categories.map(cat => (
-                <option key={cat.id} value={cat.id} className="bg-zinc-900 text-zinc-100">
-                  {cat.name}
-                </option>
+              <option value="">Select a category</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* Row 4: Image URL and Skin Concern */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Row 4: Brand and Skin Concern */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-400">Image URL</label>
-            <input
-              name="imageUrl"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
-            />
+            <label className="text-xs font-medium text-zinc-400">Brand</label>
+            <select
+              name="brandId"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
+            >
+              <option value="">None / Select a brand</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
           </div>
+          
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-400">Skin Concern Tag (Optional)</label>
-            <input
+            <label className="text-xs font-medium text-zinc-400">Skin Concern</label>
+            <select
               name="skinConcern"
-              type="text"
-              placeholder="e.g. Acne, Hydration, Brightening"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
-            />
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
+            >
+              <option value="">None / Select</option>
+              <option value="Anti-Aging">Anti-Aging</option>
+              <option value="Acne">Acne</option>
+              <option value="Hydration">Hydration</option>
+              <option value="Brightening">Brightening</option>
+              <option value="Soothing">Soothing</option>
+            </select>
           </div>
+        </div>
+
+        {/* Row 5: Image URL */}
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-zinc-400">Image URL</label>
+          <input
+            name="imageUrl"
+            type="url"
+            placeholder="https://images.unsplash.com/..."
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
+          />
         </div>
 
         {/* Submit Actions */}

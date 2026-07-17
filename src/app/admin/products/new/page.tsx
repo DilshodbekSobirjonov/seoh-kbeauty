@@ -7,6 +7,10 @@ export default async function NewProductPage() {
   const categories = await prisma.category.findMany({
     select: { id: true, name: true }
   });
+  const brands = await prisma.brand.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' }
+  });
 
   async function createProduct(formData: FormData) {
     'use server';
@@ -18,6 +22,7 @@ export default async function NewProductPage() {
     const stock = parseInt(formData.get('stock') as string);
     const skinConcern = formData.get('skinConcern') as string;
     const categoryId = formData.get('categoryId') as string;
+    const brandId = formData.get('brandId') as string;
     const imageUrl = formData.get('imageUrl') as string;
 
     await prisma.product.create({
@@ -29,6 +34,7 @@ export default async function NewProductPage() {
         stock,
         skinConcern,
         categoryId,
+        brandId: brandId || null,
         images: imageUrl ? [imageUrl] : [],
       }
     });
@@ -37,6 +43,6 @@ export default async function NewProductPage() {
   }
 
   return (
-    <ProductForm categories={categories} createProductAction={createProduct} />
+    <ProductForm categories={categories} brands={brands} createProductAction={createProduct} />
   );
 }

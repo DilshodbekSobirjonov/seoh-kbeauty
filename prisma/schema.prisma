@@ -16,6 +16,16 @@ model Category {
   updatedAt   DateTime  @updatedAt
 }
 
+model Brand {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  logoUrl     String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
 model Product {
   id            String         @id @default(cuid())
   name          String
@@ -28,6 +38,8 @@ model Product {
   isActive      Boolean        @default(true)
   categoryId    String
   category      Category       @relation(fields: [categoryId], references: [id])
+  brandId       String?
+  brand         Brand?         @relation(fields: [brandId], references: [id])
   orderItems    OrderItem[]
   productVideos ProductVideo[]
   createdAt     DateTime       @default(now())
@@ -119,4 +131,16 @@ model FAQ {
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  phone     String
+  email     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

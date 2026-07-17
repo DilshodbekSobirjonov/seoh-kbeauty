@@ -1,16 +1,18 @@
-﻿import '../globals.css';
+import '../globals.css';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles, Mail } from 'lucide-react';
 
 const navItems = [
   { href: '/admin',               icon: LayoutDashboard, label: 'Dashboard'    },
   { href: '/admin/products',      icon: Package,         label: 'Products'     },
   { href: '/admin/categories',    icon: Tag,             label: 'Categories'   },
+  { href: '/admin/brands',        icon: Sparkles,        label: 'Brands'       },
   { href: '/admin/orders',        icon: ShoppingBag,     label: 'Orders'       },
   { href: '/admin/testimonials',  icon: MessageSquare,   label: 'Testimonials' },
   { href: '/admin/videos',        icon: Video,           label: 'Videos'       },
   { href: '/admin/faqs',          icon: HelpCircle,      label: 'FAQs'         },
+  { href: '/admin/contacts',      icon: Mail,            label: 'Messages'     },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
