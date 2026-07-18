@@ -37,7 +37,7 @@ function uploadToSignedUrl(url: string, file: File, onProgress: (progress: numbe
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else reject(new Error('Storage rejected the upload. Check the Cloudflare R2 CORS settings.'));
     };
-    xhr.onerror = () => reject(new Error('The upload was interrupted. Please try again.'));
+    xhr.onerror = () => reject(new Error('The signed R2 request failed. Verify the Cloudflare R2 credentials and CORS policy.'));
     xhr.send(file);
   });
 }

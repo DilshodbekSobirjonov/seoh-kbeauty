@@ -63,6 +63,16 @@ function getStorageConfig() {
     throw new StorageConfigurationError(missingVariables);
   }
 
+  const isCloudflareR2 = new URL(endpoint!).hostname.endsWith('.r2.cloudflarestorage.com');
+  const invalidVariables = [
+    isCloudflareR2 && accessKeyId!.length !== 32 && 'R2_ACCESS_KEY_ID must be exactly 32 characters',
+    isCloudflareR2 && secretAccessKey!.length !== 64 && 'R2_SECRET_ACCESS_KEY must be exactly 64 characters',
+  ].filter((variable): variable is string => Boolean(variable));
+
+  if (invalidVariables.length) {
+    throw new StorageConfigurationError(invalidVariables, 'Cloudflare R2 is misconfigured');
+  }
+
   return {
     endpoint: endpoint!,
     accessKeyId: accessKeyId!,
@@ -73,8 +83,11 @@ function getStorageConfig() {
 }
 
 export class StorageConfigurationError extends Error {
-  constructor(public readonly missingVariables: string[]) {
-    super(`Cloudflare R2 is missing: ${missingVariables.join(', ')}.`);
+  constructor(
+    public readonly configurationIssues: string[],
+    prefix = 'Cloudflare R2 is missing',
+  ) {
+    super(`${prefix}: ${configurationIssues.join(', ')}.`);
     this.name = 'StorageConfigurationError';
   }
 }
@@ -87,9 +100,9 @@ export function getStorageClient() {
     storageClient = new S3Client({
       endpoint: config.endpoint,
       region: config.region,
-      // R2's documented S3 endpoint is path-style: /<bucket>/<key>.
-      // Keep virtual-hosted style as an explicit opt-in for other S3 providers.
-      forcePathStyle: process.env.AWS_S3_URL_STYLE !== 'virtual',
+      // Cloudflare's JavaScript SDK examples use virtual-hosted URLs. Keep
+      // path-style addressing as an explicit compatibility opt-in only.
+      forcePathStyle: process.env.AWS_S3_URL_STYLE === 'path',
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,
