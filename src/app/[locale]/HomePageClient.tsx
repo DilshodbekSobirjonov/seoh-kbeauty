@@ -199,55 +199,62 @@ export default function HomePageClient({ products, testimonials, productVideos, 
       </section>
 
       {/* CLIENT REVIEWS — uploaded and managed from the admin panel */}
-      {testimonials.length > 0 && (
-        <section className="border-y border-[#eadfd9] bg-[#fbf8f6] py-16 text-[#17120f] sm:py-24">
-          <div className="container-seoh">
-            <div className="mb-9 text-center sm:mb-12">
-              <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#9f355f]">{t('reviewsEyebrow')}</span>
-              <h2 className="mt-2 font-serif text-2xl font-bold text-[#17120f] sm:text-4xl">{t('reviewsTitle')}</h2>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-              {visibleReviews.map((review) => (
-                <article key={review.id} className="group overflow-hidden rounded-2xl border border-[#ecdfe2] bg-[#f8eef1] p-3 shadow-[0_8px_24px_rgba(87,52,61,0.08)] transition duration-300 hover:-translate-y-1 hover:border-[#d5a8b8] hover:shadow-[0_14px_36px_rgba(87,52,61,0.13)]">
-                  <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-white">
-                    <img
-                      src={review.photoOrVideoUrl}
-                      alt={review.quote || t('reviewAlt', { name: review.name })}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="px-1 pb-2 pt-4 text-center">
-                    <div className="mb-2 flex items-center justify-center gap-0.5" aria-label={`${review.rating} / 5`}>
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                          key={star}
-                          aria-hidden="true"
-                          className={`h-3.5 w-3.5 ${star <= review.rating ? 'fill-[#bf3d6c] text-[#bf3d6c]' : 'fill-transparent text-[#d9b9c4]'}`}
-                        />
-                      ))}
-                    </div>
-                    <h3 className="text-xs font-semibold text-[#b23563]">{review.name}</h3>
-                    {review.quote && (
-                      <p className="mt-3 line-clamp-4 text-left text-xs leading-relaxed text-[#3b3032]">{review.quote}</p>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-            {hasMoreReviews && (
-              <div className="mt-9 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setVisibleReviewCount((count) => Math.min(count + 8, testimonials.length))}
-                  className="rounded-full border border-[#bf3d6c] px-6 py-2.5 text-xs font-bold text-[#a82f5b] transition-colors hover:bg-[#bf3d6c] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bf3d6c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf8f6]"
-                >
-                  {t('viewMoreReviews')}
-                </button>
-              </div>
-            )}
+      <section className="border-y border-[#eadfd9] bg-[#fbf8f6] py-16 text-[#17120f] sm:py-24">
+        <div className="container-seoh">
+          <div className="mb-9 text-center sm:mb-12">
+            <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#9f355f]">{t('reviewsEyebrow')}</span>
+            <h2 className="mt-2 font-serif text-2xl font-bold text-[#17120f] sm:text-4xl">{t('reviewsTitle')}</h2>
           </div>
-        </section>
-      )}
+          {visibleReviews.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+                {visibleReviews.map((review) => (
+                  <article key={review.id} className="group overflow-hidden rounded-2xl border border-[#ecdfe2] bg-[#f8eef1] p-3 shadow-[0_8px_24px_rgba(87,52,61,0.08)] transition duration-300 hover:-translate-y-1 hover:border-[#d5a8b8] hover:shadow-[0_14px_36px_rgba(87,52,61,0.13)]">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-white">
+                      <img
+                        src={review.photoOrVideoUrl}
+                        alt={review.quote || t('reviewAlt', { name: review.name })}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="px-1 pb-2 pt-4 text-center">
+                      <div className="mb-2 flex items-center justify-center gap-0.5" aria-label={`${review.rating} / 5`}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            aria-hidden="true"
+                            className={`h-3.5 w-3.5 ${star <= review.rating ? 'fill-[#bf3d6c] text-[#bf3d6c]' : 'fill-transparent text-[#d9b9c4]'}`}
+                          />
+                        ))}
+                      </div>
+                      <h3 className="text-xs font-semibold text-[#b23563]">{review.name}</h3>
+                      {review.quote && (
+                        <p className="mt-3 line-clamp-4 text-left text-xs leading-relaxed text-[#3b3032]">{review.quote}</p>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {hasMoreReviews && (
+                <div className="mt-9 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleReviewCount((count) => Math.min(count + 8, testimonials.length))}
+                    className="rounded-full border border-[#bf3d6c] px-6 py-2.5 text-xs font-bold text-[#a82f5b] transition-colors hover:bg-[#bf3d6c] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bf3d6c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf8f6]"
+                  >
+                    {t('viewMoreReviews')}
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#d8c6c8] bg-white/60 px-6 py-14 text-center">
+              <Star className="mx-auto h-6 w-6 text-[#bf3d6c]" aria-hidden="true" />
+              <p className="mt-4 font-serif text-lg text-[#6f5359]">{t('reviewsEmpty')}</p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* UGC VIDEOS */}
       {productVideos.length > 0 && (

@@ -1,5 +1,10 @@
 'use client';
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  DEFAULT_MAXIMUM_ORDER_AMOUNT,
+  DEFAULT_MINIMUM_ORDER_AMOUNT,
+  type OrderLimits,
+} from '@/lib/order-limits';
 
 type CartItem = {
   id: string;
@@ -18,11 +23,21 @@ type CartContextType = {
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
   total: number;
+  orderLimits: OrderLimits;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  children,
+  orderLimits = {
+    minimumOrderAmount: DEFAULT_MINIMUM_ORDER_AMOUNT,
+    maximumOrderAmount: DEFAULT_MAXIMUM_ORDER_AMOUNT,
+  },
+}: {
+  children: React.ReactNode;
+  orderLimits?: OrderLimits;
+}) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -67,7 +82,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, total }}>
+    <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, total, orderLimits }}>
       {children}
     </CartContext.Provider>
   );

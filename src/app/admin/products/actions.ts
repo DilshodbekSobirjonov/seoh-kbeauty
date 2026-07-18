@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned } from '@/lib/media';
+import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } from '@/lib/media';
 import { slugPattern } from '@/lib/slug';
 
 const productSchema = z.object({
@@ -17,7 +17,7 @@ const productSchema = z.object({
   categoryId: z.string().cuid(),
   brandId: z.string().cuid().nullable(),
   isActive: z.boolean(),
-  images: z.array(z.string().startsWith('/api/media/')).min(1).max(6),
+  images: z.array(z.string().trim().min(1).max(2048)).min(1).max(6),
 });
 
 function parseProduct(formData: FormData) {
@@ -43,6 +43,7 @@ function refreshProducts() {
 
 function actionError(error: unknown) {
   if (error instanceof z.ZodError) return error.issues[0]?.message || 'Check the product fields.';
+  if (error instanceof MediaReferenceError) return error.message;
   if (error instanceof Error && error.message.includes('Unique constraint')) return 'A product with this slug already exists.';
   console.error('Product action failed:', error);
   return 'Unable to save the product.';
@@ -52,6 +53,7 @@ export async function createProduct(formData: FormData) {
   try {
     await requireAuth();
     const data = parseProduct(formData);
+    await validateMediaReferences(data.images, { kind: 'IMAGE', label: 'product images' });
     await prisma.product.create({ data });
     refreshProducts();
     return { success: true };
@@ -63,8 +65,13 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(id: string, formData: FormData) {
   try {
     await requireAuth();
-    const data = parseProduct(formData);
     const previous = await prisma.product.findUniqueOrThrow({ where: { id }, select: { images: true } });
+    const data = parseProduct(formData);
+    await validateMediaReferences(data.images, {
+      kind: 'IMAGE',
+      legacyUrls: previous.images,
+      label: 'product images',
+    });
     await prisma.product.update({ where: { id }, data });
     await Promise.all(previous.images.filter((url) => !data.images.includes(url)).map(deleteMediaIfOrphaned));
     refreshProducts();

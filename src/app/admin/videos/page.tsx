@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { Eye, EyeOff, Video } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned } from '@/lib/media';
+import { deleteMediaIfOrphaned, validateMediaReferences } from '@/lib/media';
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 
@@ -18,7 +18,7 @@ export default async function AdminVideos() {
     await requireAuth();
     const productId = String(formData.get('productId') || '');
     const videoUrl = String(formData.get('videoUrl') || '');
-    if (!videoUrl.startsWith('/api/media/')) throw new Error('Upload a video file first.');
+    await validateMediaReferences([videoUrl], { kind: 'VIDEO', label: 'the video file' });
     await prisma.product.findUniqueOrThrow({ where: { id: productId } });
     await prisma.productVideo.create({ data: { productId, videoUrl, order: videos.length, isActive: true } });
     revalidatePath('/admin/videos'); revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');

@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { Pencil, Sparkles } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned } from '@/lib/media';
+import { deleteMediaIfOrphaned, validateMediaReferences } from '@/lib/media';
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 import { slugify } from '@/lib/slug';
@@ -19,6 +19,7 @@ export default async function AdminBrandsPage() {
     const slug = slugify(name);
     if (!slug) throw new Error('Brand name must contain letters or numbers.');
     const logoUrl = String(formData.get('logoUrl') || '') || null;
+    if (logoUrl) await validateMediaReferences([logoUrl], { kind: 'IMAGE', label: 'the brand logo' });
     await prisma.brand.create({ data: { name, slug, logoUrl } });
     revalidatePath('/admin/brands'); revalidatePath('/fr/marques'); revalidatePath('/en/marques'); revalidatePath('/ar/marques');
   }
@@ -32,6 +33,13 @@ export default async function AdminBrandsPage() {
     if (!slug) throw new Error('Brand name must contain letters or numbers.');
     const logoUrl = String(formData.get('logoUrl') || '') || null;
     const previous = await prisma.brand.findUniqueOrThrow({ where: { id } });
+    if (logoUrl) {
+      await validateMediaReferences([logoUrl], {
+        kind: 'IMAGE',
+        legacyUrls: previous.logoUrl ? [previous.logoUrl] : [],
+        label: 'the brand logo',
+      });
+    }
     await prisma.brand.update({ where: { id }, data: { name, slug, logoUrl } });
     if (previous.logoUrl !== logoUrl) await deleteMediaIfOrphaned(previous.logoUrl);
     revalidatePath('/admin/brands'); revalidatePath('/fr/marques'); revalidatePath('/en/marques'); revalidatePath('/ar/marques');

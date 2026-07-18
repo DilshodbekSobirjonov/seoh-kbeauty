@@ -5,6 +5,8 @@ import { routing } from '@/i18n/routing';
 import { CartProvider } from '@/components/CartContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { prisma } from '@/lib/prisma';
+import { DEFAULT_MAXIMUM_ORDER_AMOUNT, DEFAULT_MINIMUM_ORDER_AMOUNT } from '@/lib/order-limits';
 import '../globals.css';
 import type { Metadata } from 'next';
 
@@ -32,13 +34,22 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const messages = await getMessages();
+  const [messages, settings] = await Promise.all([
+    getMessages(),
+    prisma.siteSettings.findUnique({
+      where: { id: 'default' },
+      select: { minimumOrderAmount: true, maximumOrderAmount: true },
+    }),
+  ]);
 
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <body className="bg-[#050505] text-white antialiased min-h-screen flex flex-col font-sans selection:bg-[#cca43b] selection:text-black">
         <NextIntlClientProvider messages={messages}>
-          <CartProvider>
+          <CartProvider orderLimits={{
+            minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
+            maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
+          }}>
             <Header />
             
             <main className="flex-grow">

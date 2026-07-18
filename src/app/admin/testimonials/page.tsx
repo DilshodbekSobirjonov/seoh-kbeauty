@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { Eye, EyeOff, MessageSquare, Pencil, Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned } from '@/lib/media';
+import { deleteMediaIfOrphaned, validateMediaReferences } from '@/lib/media';
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 
@@ -14,7 +14,7 @@ export default async function AdminTestimonials() {
     'use server';
     await requireAuth();
     const screenshotUrl = String(formData.get('screenshotUrl') || '');
-    if (!screenshotUrl.startsWith('/api/media/')) throw new Error('Upload a review screenshot first.');
+    await validateMediaReferences([screenshotUrl], { kind: 'IMAGE', label: 'the review screenshot' });
     const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
     await prisma.testimonial.create({
       data: {
@@ -35,7 +35,11 @@ export default async function AdminTestimonials() {
     await requireAuth();
     const current = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
     const screenshotUrl = String(formData.get('screenshotUrl') || '');
-    if (!screenshotUrl.startsWith('/api/media/')) throw new Error('Upload a review screenshot first.');
+    await validateMediaReferences([screenshotUrl], {
+      kind: 'IMAGE',
+      legacyUrls: [current.photoOrVideoUrl],
+      label: 'the review screenshot',
+    });
     const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
 
     await prisma.testimonial.update({

@@ -1,11 +1,20 @@
 'use client';
 import { useCart } from '@/components/CartContext';
 import { Link } from '@/i18n/routing';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { getOrderLimitViolation } from '@/lib/order-limits';
 
 export default function CartPage() {
-  const { items, removeFromCart, updateQuantity, total } = useCart();
+  const { items, removeFromCart, updateQuantity, total, orderLimits } = useCart();
   const t = useTranslations('Index');
+  const locale = useLocale();
+  const violation = getOrderLimitViolation(total, orderLimits);
+  const formatAmount = (amount: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount);
+  const limitMessage = violation?.code === 'ORDER_BELOW_MINIMUM'
+    ? t('orderBelowMinimum', { limit: formatAmount(violation.limit), difference: formatAmount(violation.difference) })
+    : violation?.code === 'ORDER_ABOVE_MAXIMUM'
+      ? t('orderAboveMaximum', { limit: formatAmount(violation.limit), difference: formatAmount(violation.difference) })
+      : null;
 
   return (
     <div className="max-w-4xl mx-auto px-8 py-16">
@@ -59,9 +68,17 @@ export default function CartPage() {
                 <span className="font-mono text-xl text-[#cca43b] font-bold">{total} MAD</span>
               </div>
               <p className="text-[10px] text-zinc-500 uppercase tracking-wide leading-relaxed">{t('shippingCalculated')}</p>
-              <Link href="/checkout" className="block w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black text-center py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
-                {t('checkoutBtn')}
-              </Link>
+              <p className="text-[10px] text-zinc-500 leading-relaxed">{t('orderAllowedRange', { minimum: formatAmount(orderLimits.minimumOrderAmount), maximum: formatAmount(orderLimits.maximumOrderAmount) })}</p>
+              {limitMessage && <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">{limitMessage}</p>}
+              {violation ? (
+                <span aria-disabled="true" className="block w-full cursor-not-allowed rounded-md bg-zinc-800 py-4 text-center text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  {t('checkoutBtn')}
+                </span>
+              ) : (
+                <Link href="/checkout" className="block w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black text-center py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
+                  {t('checkoutBtn')}
+                </Link>
+              )}
             </div>
           </div>
         </div>

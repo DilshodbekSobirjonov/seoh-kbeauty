@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import {
+  DEFAULT_MAXIMUM_ORDER_AMOUNT,
+  DEFAULT_MINIMUM_ORDER_AMOUNT,
+  getOrderLimitViolation,
+  OrderLimitError,
+} from '@/lib/order-limits';
 
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -51,14 +57,32 @@ export async function POST(request: Request) {
     }
 
     const order = await prisma.$transaction(async (tx) => {
-      const products = await tx.product.findMany({
-        where: { id: { in: requestedItems.map((item) => item.id) }, isActive: true },
-        select: { id: true, price: true, stock: true, name: true },
-      });
+      const [products, settings] = await Promise.all([
+        tx.product.findMany({
+          where: { id: { in: requestedItems.map((item) => item.id) }, isActive: true },
+          select: { id: true, price: true, stock: true, name: true },
+        }),
+        tx.siteSettings.findUnique({
+          where: { id: 'default' },
+          select: { minimumOrderAmount: true, maximumOrderAmount: true },
+        }),
+      ]);
       if (products.length !== requestedItems.length) throw new Error('PRODUCT_UNAVAILABLE');
 
       let totalAmount = 0;
       const orderItems = [];
+      for (const requested of requestedItems) {
+        const product = products.find((candidate) => candidate.id === requested.id)!;
+        totalAmount += product.price * requested.quantity;
+        orderItems.push({ productId: product.id, quantity: requested.quantity, priceAtOrder: product.price });
+      }
+
+      const violation = getOrderLimitViolation(totalAmount, {
+        minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
+        maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
+      });
+      if (violation) throw new OrderLimitError(violation);
+
       for (const requested of requestedItems) {
         const product = products.find((candidate) => candidate.id === requested.id)!;
         const reserved = await tx.product.updateMany({
@@ -66,8 +90,6 @@ export async function POST(request: Request) {
           data: { stock: { decrement: requested.quantity } },
         });
         if (reserved.count !== 1) throw new Error(`OUT_OF_STOCK:${product.name}`);
-        totalAmount += product.price * requested.quantity;
-        orderItems.push({ productId: product.id, quantity: requested.quantity, priceAtOrder: product.price });
       }
 
       return tx.order.create({
@@ -98,6 +120,18 @@ export async function POST(request: Request) {
     }
     if (error instanceof SyntaxError) {
       return Response.json({ success: false, error: 'Malformed JSON request.' }, { status: 400 });
+    }
+    if (error instanceof OrderLimitError) {
+      const { code, limit, difference } = error.violation;
+      return Response.json({
+        success: false,
+        code,
+        limit,
+        difference,
+        error: code === 'ORDER_BELOW_MINIMUM'
+          ? `The minimum order is ${limit} MAD.`
+          : `The maximum order is ${limit} MAD.`,
+      }, { status: 400 });
     }
     if (error instanceof Error && error.message === 'PRODUCT_UNAVAILABLE') {
       return Response.json({ success: false, error: 'One or more products are no longer available.' }, { status: 409 });

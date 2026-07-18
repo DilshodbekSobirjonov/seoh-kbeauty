@@ -2,11 +2,13 @@
 import { useCart } from '@/components/CartContext';
 import { useRef, useState } from 'react';
 import { Link } from '@/i18n/routing';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { getOrderLimitViolation, type OrderLimitViolation } from '@/lib/order-limits';
 
 export default function CheckoutPage() {
-  const { items, total, clearCart } = useCart();
+  const { items, total, clearCart, orderLimits } = useCart();
   const t = useTranslations('Index');
+  const locale = useLocale();
   
   const [formData, setFormData] = useState({
     name: '',
@@ -20,8 +22,18 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
 
+  const formatAmount = (amount: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount);
+  const amountViolation = getOrderLimitViolation(total, orderLimits);
+  const formatViolation = (violation: OrderLimitViolation) => violation.code === 'ORDER_BELOW_MINIMUM'
+    ? t('orderBelowMinimum', { limit: formatAmount(violation.limit), difference: formatAmount(violation.difference) })
+    : t('orderAboveMaximum', { limit: formatAmount(violation.limit), difference: formatAmount(violation.difference) });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (amountViolation) {
+      setError(formatViolation(amountViolation));
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     try {
@@ -36,7 +48,11 @@ export default function CheckoutPage() {
         clearCart();
         setSuccessId(data.orderId);
       } else {
-        setError(typeof data.error === 'string' ? data.error : t('checkoutError'));
+        if ((data.code === 'ORDER_BELOW_MINIMUM' || data.code === 'ORDER_ABOVE_MAXIMUM') && typeof data.limit === 'number' && typeof data.difference === 'number') {
+          setError(formatViolation({ code: data.code, limit: data.limit, difference: data.difference }));
+        } else {
+          setError(typeof data.error === 'string' ? data.error : t('checkoutError'));
+        }
         if (res.status === 409) idempotencyKey.current = null;
       }
     } catch {
@@ -114,8 +130,12 @@ export default function CheckoutPage() {
             <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>
           )}
 
+          {amountViolation && !error && (
+            <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{formatViolation(amountViolation)}</p>
+          )}
+
           <div className="pt-4">
-            <button disabled={isSubmitting} aria-busy={isSubmitting} type="submit" className="w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all disabled:opacity-50 shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
+            <button disabled={isSubmitting || Boolean(amountViolation)} aria-busy={isSubmitting} type="submit" className="w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
               {isSubmitting ? t('placingOrder') : t('placeOrder')}
             </button>
           </div>
