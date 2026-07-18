@@ -64,6 +64,18 @@ export default function EditFAQForm({ faq }: { faq: FAQ }) {
         </div>
 
         <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-zinc-200 border-b border-zinc-900 pb-2">English Translation</h2>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-zinc-400">Question (En)</label>
+            <input required name="questionEn" type="text" defaultValue={faq.questionEn} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-zinc-400">Answer (En)</label>
+            <textarea required name="answerEn" defaultValue={faq.answerEn} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 h-24 resize-none" />
+          </div>
+        </div>
+
+        <div className="space-y-4">
           <h2 className="text-sm font-semibold text-zinc-200 border-b border-zinc-900 pb-2">Arabic Translation</h2>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-zinc-400">Question (Ar)</label>

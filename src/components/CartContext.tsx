@@ -8,6 +8,7 @@ type CartItem = {
   quantity: number;
   image?: string;
   slug: string;
+  stock?: number;
 };
 
 type CartContextType = {
@@ -48,18 +49,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems(prev => {
       const existing = prev.find(i => i.id === newItem.id);
       if (existing) {
-        return prev.map(i => i.id === newItem.id ? { ...i, quantity: i.quantity + newItem.quantity } : i);
+        return prev.map(i => i.id === newItem.id ? { ...i, quantity: Math.min(i.stock ?? Number.MAX_SAFE_INTEGER, i.quantity + newItem.quantity) } : i);
       }
       return [...prev, newItem];
     });
-    alert('Added to cart!');
   };
 
   const removeFromCart = (id: string) => setItems(prev => prev.filter(i => i.id !== id));
   
   const updateQuantity = (id: string, quantity: number) => {
     if (quantity < 1) return;
-    setItems(prev => prev.map(i => i.id === id ? { ...i, quantity } : i));
+    setItems(prev => prev.map(i => i.id === id ? { ...i, quantity: Math.min(i.stock ?? Number.MAX_SAFE_INTEGER, quantity) } : i));
   };
 
   const clearCart = () => setItems([]);

@@ -1,7 +1,9 @@
 import '../globals.css';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
-import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles, Mail } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles, Mail, Settings } from 'lucide-react';
+import { getAuthenticatedAdmin } from '@/lib/auth';
 
 const navItems = [
   { href: '/admin',               icon: LayoutDashboard, label: 'Dashboard'    },
@@ -9,17 +11,22 @@ const navItems = [
   { href: '/admin/categories',    icon: Tag,             label: 'Categories'   },
   { href: '/admin/brands',        icon: Sparkles,        label: 'Brands'       },
   { href: '/admin/orders',        icon: ShoppingBag,     label: 'Orders'       },
-  { href: '/admin/testimonials',  icon: MessageSquare,   label: 'Testimonials' },
+  { href: '/admin/testimonials',  icon: MessageSquare,   label: 'Reviews'      },
   { href: '/admin/videos',        icon: Video,           label: 'Videos'       },
   { href: '/admin/faqs',          icon: HelpCircle,      label: 'FAQs'         },
   { href: '/admin/contacts',      icon: Mail,            label: 'Messages'     },
+  { href: '/admin/settings',      icon: Settings,        label: 'Settings'     },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
+  const requestHeaders = await headers();
+  const isPublicAdminRoute = requestHeaders.get('x-seoh-admin-public') === '1';
   const session = cookieStore.get('seoh_admin_session');
+  const admin = session ? await getAuthenticatedAdmin() : null;
 
-  if (!session) {
+  if (!admin) {
+    if (!isPublicAdminRoute) redirect('/admin/login');
     return (
       <html lang="en">
         <body style={{ background: 'var(--black-deep)', color: 'var(--text-primary)' }} className="antialiased min-h-screen">
@@ -66,7 +73,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="p-3" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
             <div className="mb-3 px-3">
               <p className="text-[10px] font-mono text-[#5A5550] uppercase tracking-wider">Signed in as</p>
-              <p className="text-xs text-[#9A9590] font-medium mt-0.5">SEOH Admin</p>
+              <p className="text-xs text-[#9A9590] font-medium mt-0.5 truncate" title={admin.email}>{admin.email}</p>
             </div>
             <form action="/api/admin/logout" method="POST">
               <button
@@ -108,6 +115,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               View Store &rarr;
             </Link>
           </header>
+
+          <nav className="md:hidden flex gap-2 overflow-x-auto px-4 py-3 border-b border-[#1E1E1E] bg-[#0E0E0E] scrollbar-thin">
+            {navItems.map(({ href, icon: Icon, label }) => (
+              <Link key={href} href={href} className="flex shrink-0 items-center gap-2 rounded-lg border border-[#1E1E1E] px-3 py-2 text-[10px] font-mono text-[#9A9590] hover:border-[rgba(201,168,76,0.35)] hover:text-[#C9A84C]">
+                <Icon className="h-3.5 w-3.5" />{label}
+              </Link>
+            ))}
+          </nav>
 
           {/* Page Content */}
           <main className="flex-1 p-5 lg:p-8 overflow-y-auto" style={{ background: 'var(--black-deep)' }}>

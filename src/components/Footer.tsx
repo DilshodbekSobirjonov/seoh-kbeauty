@@ -1,8 +1,7 @@
 ﻿'use client';
 
 import { useTranslations } from 'next-intl';
-import { Mail, Phone, MapPin, Send, Sparkles, ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { Mail, Phone, MapPin, Sparkles, ExternalLink } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 
 const InstagramIcon = () => (
@@ -17,17 +16,6 @@ const TikTokIcon = () => (
 
 export default function Footer() {
   const t = useTranslations('Index');
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email) {
-      setSubscribed(true);
-      setEmail('');
-      setTimeout(() => setSubscribed(false), 5000);
-    }
-  };
 
   const navLinks = [
     { href: '/', label: t('home') },
@@ -35,6 +23,7 @@ export default function Footer() {
     { href: '/shop?category=skincare', label: t('skincare') },
     { href: '/shop?category=cosmetics', label: t('cosmetics') },
     { href: '/story', label: t('ourStory') },
+    { href: '/reviews', label: t('customerReviews') },
   ];
 
   const socials = [
@@ -60,15 +49,15 @@ export default function Footer() {
               </div>
               <div>
                 <h4 className="font-serif text-sm font-bold tracking-widest text-[#C9A84C]">SEOH K-Beauty</h4>
-                <p className="text-[9px] font-mono tracking-widest uppercase text-[#5A5550]">Seoul to Morocco</p>
+                <p className="text-[9px] font-mono tracking-widest uppercase text-[#5A5550]">{t('seoulMorocco')}</p>
               </div>
             </div>
 
             <p className="text-sm text-[#5A5550] font-serif leading-relaxed italic">
-              &ldquo;Connecting Seoul with Morocco through Authentic Beauty.&rdquo;
+              &ldquo;{t('footerTagline')}&rdquo;
             </p>
             <p className="text-xs text-[#3A3A38] leading-relaxed">
-              Une passerelle d&apos;authenticite amenant les plus prestigieuses innovations cosmetiques de Coree au Maroc.
+              {t('footerDescription')}
             </p>
 
             {/* Social icons */}
@@ -92,7 +81,7 @@ export default function Footer() {
           <div>
             <h4 className="font-serif text-xs font-bold tracking-[0.18em] text-[#C9A84C] uppercase mb-5 flex items-center gap-1.5">
               <Sparkles className="h-3 w-3" />
-              Navigation
+              {t('footerNavigation')}
             </h4>
             <ul className="space-y-3">
               {navLinks.map(({ href, label }) => (
@@ -112,14 +101,14 @@ export default function Footer() {
           {/* Contact */}
           <div>
             <h4 className="font-serif text-xs font-bold tracking-[0.18em] text-[#C9A84C] uppercase mb-5">
-              Contact &amp; Support
+              {t('footerContact')}
             </h4>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 text-[#C9A84C] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-sm text-[#F2EDE4] font-medium">Bureaux Logistiques</p>
-                  <p className="text-xs text-[#5A5550] mt-0.5">Casablanca, Maroc</p>
+                  <p className="text-sm text-[#F2EDE4] font-medium">{t('logisticsOffices')}</p>
+                  <p className="text-xs text-[#5A5550] mt-0.5">{t('casablancaMorocco')}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -135,54 +124,31 @@ export default function Footer() {
                   <a href="mailto:contact@seohkbeauty.com" className="text-sm text-[#F2EDE4] font-medium hover:text-[#C9A84C] transition-colors">
                     contact@seohkbeauty.com
                   </a>
-                  <p className="text-xs text-[#5A5550] mt-0.5">Support Client Maroc</p>
+                  <p className="text-xs text-[#5A5550] mt-0.5">{t('supportMorocco')}</p>
                 </div>
               </div>
               <div className="pt-3 border-t border-[#1E1E1E]">
-                <p className="text-[10px] text-[#3A3A38] italic">Fondateurs: Bououmi Hajar &amp; Rifad Oussama</p>
+                <p className="text-[10px] text-[#3A3A38] italic">{t('foundersLabel')}: Bououmi Hajar &amp; Rifad Oussama</p>
               </div>
             </div>
           </div>
 
-          {/* Newsletter */}
-          <div>
+          <div className="sm:col-span-2 lg:col-span-1">
             <h4 className="font-serif text-xs font-bold tracking-[0.18em] text-[#C9A84C] uppercase mb-5">
-              Newsletter
+              SEOH K-Beauty
             </h4>
-            <p className="text-xs text-[#5A5550] mb-4 leading-relaxed">
-              Offres exclusives et arrivages mensuels de Seoul en avant-premiere.
+            <p className="text-xs text-[#5A5550] leading-relaxed">
+              {t('footerShopDescription')}
             </p>
-            <form onSubmit={handleSubscribe} className="space-y-2.5">
-              <div className="relative">
-                <input
-                  type="email"
-                  required
-                  placeholder="votre@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#161616] border border-[#1E1E1E] focus:border-[rgba(201,168,76,0.5)] focus:ring-1 focus:ring-[rgba(201,168,76,0.2)] rounded-xl py-3 pl-4 pr-12 text-xs text-[#F2EDE4] placeholder-[#3A3A38] outline-none transition-all"
-                />
-                <button
-                  type="submit"
-                  className="absolute right-1.5 top-1.5 bg-gradient-to-br from-[#C9A84C] to-[#E8C96A] text-black p-2 rounded-lg hover:brightness-110 transition-all cursor-pointer"
-                  aria-label="Subscribe"
-                >
-                  <Send className="h-3 w-3" />
-                </button>
-              </div>
-              {subscribed && (
-                <p className="text-xs text-[#E8C96A] animate-pulse-gold flex items-center gap-1.5">
-                  <span>✓</span> Merci ! Vous etes abonnee.
-                </p>
-              )}
-            </form>
-
-            <div className="mt-5 pt-5 border-t border-[#1E1E1E]">
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/shop" className="inline-flex items-center rounded-xl bg-[#C9A84C] px-4 py-2.5 text-xs font-bold text-black transition hover:bg-[#E8C96A]">
+                {t('shopAll')}
+              </Link>
               <a
                 href="https://seohbeauty.ma"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 text-[10px] font-mono text-[#5A5550] hover:text-[#C9A84C] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#252525] px-4 py-2.5 text-xs text-[#9A9590] transition-colors hover:border-[rgba(201,168,76,0.4)] hover:text-[#C9A84C]"
               >
                 <ExternalLink className="h-3 w-3" />
                 seohbeauty.ma
@@ -193,8 +159,8 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-[#1E1E1E] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#3A3A38]">
-          <p>&copy; {new Date().getFullYear()} SEOH K-Beauty Morocco. Tous droits reserves.</p>
-          <p className="font-mono text-[10px]">De Seoul a Casablanca &mdash; Hajar &amp; Oussama</p>
+          <p>&copy; {new Date().getFullYear()} SEOH K-Beauty Morocco. {t('rightsReserved')}</p>
+          <p className="font-mono text-[10px]">{t('seoulCasablanca')}</p>
         </div>
       </div>
     </footer>

@@ -1,9 +1,12 @@
 'use client';
 import { useCart } from '@/components/CartContext';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
+  const t = useTranslations('Index');
   
   const [formData, setFormData] = useState({
     name: '',
@@ -14,27 +17,33 @@ export default function CheckoutPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const idempotencyKey = useRef<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setError(null);
     try {
+      idempotencyKey.current ||= crypto.randomUUID();
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, items, totalAmount: total })
+        body: JSON.stringify({ ...formData, items, idempotencyKey: idempotencyKey.current })
       });
       const data = await res.json();
       if (data.success) {
         clearCart();
         setSuccessId(data.orderId);
       } else {
-        alert('Failed to place order: ' + data.error);
+        setError(typeof data.error === 'string' ? data.error : t('checkoutError'));
+        if (res.status === 409) idempotencyKey.current = null;
       }
     } catch {
-      alert('An error occurred. Please try again.');
+      setError(t('checkoutError'));
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   if (successId) {
@@ -44,22 +53,22 @@ export default function CheckoutPage() {
           <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" /></svg>
         </div>
         <div className="space-y-3">
-          <h1 className="text-4xl font-bold text-white tracking-tight">Order Confirmed!</h1>
-          <p className="text-zinc-400">Thank you for your purchase. Your order has been received.</p>
-          <p className="text-sm font-mono text-zinc-500">Order ID: <span className="text-[#cca43b] font-semibold">{successId}</span></p>
+          <h1 className="text-4xl font-bold text-white tracking-tight">{t('orderSuccessTitle')}</h1>
+          <p className="text-zinc-400">{t('thankYou')}</p>
+          <p className="text-sm font-mono text-zinc-500">{t('orderNumber')}: <span className="text-[#cca43b] font-semibold">{successId}</span></p>
         </div>
         <div className="bg-zinc-950 p-6 border border-zinc-900 rounded-xl text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-          We will contact you shortly via phone to confirm your delivery details. Payment will be collected upon delivery (Cash on Delivery).
+          {t('orderSuccessDesc')}
         </div>
-        <a href="./shop" className="bg-white hover:bg-zinc-200 text-black px-8 py-3.5 rounded-md uppercase tracking-wider text-xs font-semibold transition-colors inline-block">
-          Return to Shop
-        </a>
+        <Link href="/shop" className="bg-white hover:bg-zinc-200 text-black px-8 py-3.5 rounded-md uppercase tracking-wider text-xs font-semibold transition-colors inline-block">
+          {t('returnToShop')}
+        </Link>
       </div>
     );
   }
 
   if (items.length === 0) {
-    return <div className="text-center py-32 text-zinc-500 font-mono text-sm">Your cart is empty.</div>;
+    return <div className="text-center py-32 text-zinc-500 font-mono text-sm">{t('cartEmpty')}</div>;
   }
 
   return (
@@ -67,38 +76,47 @@ export default function CheckoutPage() {
       {/* Checkout Form */}
       <div className="w-full lg:w-3/5 space-y-8">
         <div>
-          <h1 className="text-3xl font-serif text-white tracking-wide">Checkout</h1>
-          <p className="text-zinc-500 text-xs mt-1">Complete your order details below</p>
+          <h1 className="text-3xl font-serif text-white tracking-wide">{t('checkoutTitle')}</h1>
+          <p className="text-zinc-500 text-xs mt-1">{t('checkoutSubtitle')}</p>
         </div>
         <form onSubmit={handleSubmit} className="bg-zinc-950 border border-zinc-900 rounded-xl p-8 space-y-6 shadow-xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-400">Full Name *</label>
-              <input required type="text" placeholder="e.g. Dilshod Sobir" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+              <label htmlFor="checkout-name" className="block text-xs font-medium text-zinc-400">{t('fullName')} *</label>
+              <input id="checkout-name" name="name" required minLength={2} maxLength={120} autoComplete="name" type="text" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-400">Phone Number *</label>
-              <input required type="tel" placeholder="e.g. +212 600-000000" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+              <label htmlFor="checkout-phone" className="block text-xs font-medium text-zinc-400">{t('phone')} *</label>
+              <input id="checkout-phone" name="phone" required minLength={9} maxLength={30} autoComplete="tel" inputMode="tel" type="tel" placeholder="+212 600-000000" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2 space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-400">Delivery Address *</label>
-              <input required type="text" placeholder="Street Name, Building, Apartment" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
+              <label htmlFor="checkout-address" className="block text-xs font-medium text-zinc-400">{t('deliveryAddress')} *</label>
+              <input id="checkout-address" name="address" required minLength={8} maxLength={500} autoComplete="street-address" type="text" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-400">City *</label>
-              <input required type="text" placeholder="e.g. Casablanca" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} />
+              <label htmlFor="checkout-city" className="block text-xs font-medium text-zinc-400">{t('city')} *</label>
+              <input id="checkout-city" name="city" required minLength={2} maxLength={100} autoComplete="address-level2" type="text" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-zinc-400">Order Notes (Optional)</label>
-            <textarea placeholder="Any delivery instructions, preferred contact time, etc..." className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all h-24 resize-none" value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})}></textarea>
+            <label htmlFor="checkout-notes" className="block text-xs font-medium text-zinc-400">{t('optionalNotes')}</label>
+            <textarea id="checkout-notes" name="notes" maxLength={1000} placeholder={t('orderNotesPlaceholder')} className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all h-24 resize-none" value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})}></textarea>
           </div>
 
+          <div className="rounded-lg border border-[#cca43b]/20 bg-[#cca43b]/5 p-4 text-xs leading-relaxed text-zinc-300">
+            <strong className="mb-1 block text-[#cca43b]">{t('paymentMethodTitle')}</strong>
+            {t('codDesc')}
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>
+          )}
+
           <div className="pt-4">
-            <button disabled={isSubmitting} type="submit" className="w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all disabled:opacity-50 shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
-              {isSubmitting ? 'Processing...' : 'Place Order (Cash on Delivery)'}
+            <button disabled={isSubmitting} aria-busy={isSubmitting} type="submit" className="w-full bg-[#cca43b] hover:bg-[#cca43b]/90 text-black py-4 rounded-md uppercase tracking-wider text-xs font-bold transition-all disabled:opacity-50 shadow-lg shadow-[#cca43b]/10 active:scale-[0.98]">
+              {isSubmitting ? t('placingOrder') : t('placeOrder')}
             </button>
           </div>
         </form>
@@ -107,7 +125,7 @@ export default function CheckoutPage() {
       {/* Order Summary */}
       <div className="w-full lg:w-2/5">
         <div className="bg-zinc-950 p-8 border border-zinc-900 rounded-xl sticky top-10 space-y-6 shadow-xl">
-          <h2 className="text-lg font-semibold text-white tracking-tight border-b border-zinc-900 pb-4">Order Summary</h2>
+          <h2 className="text-lg font-semibold text-white tracking-tight border-b border-zinc-900 pb-4">{t('orderSummary')}</h2>
           <div className="space-y-4 max-h-96 overflow-y-auto pr-2 divide-y divide-zinc-900">
             {items.map(item => (
               <div key={item.id} className="flex justify-between items-center text-sm pt-4 first:pt-0">
@@ -120,7 +138,7 @@ export default function CheckoutPage() {
             ))}
           </div>
           <div className="border-t border-zinc-900 pt-6 flex justify-between items-center">
-            <span className="text-xs uppercase tracking-widest font-semibold text-zinc-400">Total</span>
+            <span className="text-xs uppercase tracking-widest font-semibold text-zinc-400">{t('total')}</span>
             <span className="text-2xl font-bold text-[#cca43b] font-mono">{total} MAD</span>
           </div>
         </div>

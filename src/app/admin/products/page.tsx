@@ -1,81 +1,51 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
+import { Eye, EyeOff, Package, Pencil, Plus } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { Plus, ArrowUpRight, Package } from 'lucide-react';
+import { requireAuth } from '@/lib/auth';
+import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import { archiveOrDeleteProduct, toggleProduct } from './actions';
 
 export default async function AdminProducts() {
+  await requireAuth();
   const products = await prisma.product.findMany({
-    include: { category: true },
-    orderBy: { createdAt: 'desc' }
+    include: { category: true, _count: { select: { orderItems: true } } },
+    orderBy: { createdAt: 'desc' },
   });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 lg:space-y-8">
-      {/* Header */}
-      <div className="flex items-start justify-between" style={{ borderBottom: '1px solid var(--black-border)', paddingBottom: '20px' }}>
+    <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+      <div className="flex items-start justify-between border-b border-[#1E1E1E] pb-5">
         <div>
-          <h1 className="text-xl lg:text-2xl font-semibold text-[#F2EDE4] tracking-tight">Products</h1>
-          <p className="text-xs text-[#5A5550] mt-1 font-mono">{products.length} products in catalog</p>
+          <h1 className="text-xl font-semibold tracking-tight text-[#F2EDE4] lg:text-2xl">Products</h1>
+          <p className="mt-1 text-xs font-mono text-[#5A5550]">{products.length} products in catalog</p>
         </div>
-        <Link href="/admin/products/new" className="admin-btn-primary">
-          <Plus className="h-3.5 w-3.5" />
-          Add Product
-        </Link>
+        <Link href="/admin/products/new" className="admin-btn-primary"><Plus className="h-3.5 w-3.5" />Add Product</Link>
       </div>
 
-      {/* Products Table */}
-      <div className="admin-card overflow-hidden overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[600px]">
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--black-border)', background: 'var(--black-surface)' }}>
-              {['', 'Product', 'Category', 'Price', 'Stock'].map((h, i) => (
-                <th key={i} className="px-4 py-3 text-[9px] font-mono uppercase tracking-[0.15em] text-[#3A3A38] font-semibold">{h}</th>
-              ))}
-            </tr>
-          </thead>
+      <div className="admin-card overflow-x-auto overflow-hidden">
+        <table className="w-full min-w-[800px] border-collapse text-left">
+          <thead><tr className="border-b border-[#1E1E1E] bg-[#0E0E0E]">
+            {['', 'Product', 'Category', 'Price', 'Stock', 'Visibility', 'Actions'].map((heading) => <th key={heading} className="px-4 py-3 text-[9px] font-mono font-semibold uppercase tracking-[0.15em] text-[#3A3A38]">{heading}</th>)}
+          </tr></thead>
           <tbody>
-            {products.map(product => (
-              <tr key={product.id} className="admin-table-row" style={{ borderTop: '1px solid var(--black-border)' }}>
-                <td className="px-4 py-3">
-                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#161616] border border-[#1E1E1E] flex items-center justify-center flex-shrink-0">
-                    {product.images[0]
-                      ? <img src={product.images[0]} alt="" className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" referrerPolicy="no-referrer" />
-                      : <Package className="h-5 w-5 text-[#3A3A38]" />
-                    }
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <p className="text-sm font-medium text-[#F2EDE4]">{product.name}</p>
-                  <p className="text-[10px] text-[#5A5550] font-mono mt-0.5">{product.slug}</p>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="text-[10px] font-mono bg-[#161616] border border-[#1E1E1E] text-[#9A9590] px-2.5 py-1 rounded-lg">
-                    {product.category.name}
-                  </span>
-                </td>
-                <td className="px-4 py-3 font-mono text-sm font-bold" style={{ color: '#C9A84C' }}>
-                  {Number(product.price).toFixed(2)} MAD
-                </td>
-                <td className="px-4 py-3">
-                  <span className={
-                    'admin-badge ' +
-                    (product.stock > 10 ? 'admin-badge-instock' : product.stock > 0 ? 'admin-badge-low' : 'admin-badge-out')
-                  }>
-                    {product.stock > 10 ? 'In Stock' : product.stock > 0 ? 'Low ' + product.stock : 'Out'}
-                  </span>
-                </td>
+            {products.map((product) => (
+              <tr key={product.id} className="admin-table-row border-t border-[#1E1E1E]">
+                <td className="px-4 py-3"><div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#1E1E1E] bg-[#161616]">{product.images[0] ? <img src={product.images[0]} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5 text-[#3A3A38]" />}</div></td>
+                <td className="px-4 py-3"><p className="text-sm font-medium text-[#F2EDE4]">{product.name}</p><p className="mt-0.5 text-[10px] font-mono text-[#5A5550]">{product.slug}</p></td>
+                <td className="px-4 py-3"><span className="rounded-lg border border-[#1E1E1E] bg-[#161616] px-2.5 py-1 text-[10px] font-mono text-[#9A9590]">{product.category.name}</span></td>
+                <td className="px-4 py-3 text-sm font-bold font-mono text-[#C9A84C]">{product.price.toFixed(2)} MAD</td>
+                <td className="px-4 py-3"><span className={`admin-badge ${product.stock > 10 ? 'admin-badge-instock' : product.stock > 0 ? 'admin-badge-low' : 'admin-badge-out'}`}>{product.stock > 10 ? `${product.stock} in stock` : product.stock > 0 ? `Low: ${product.stock}` : 'Out'}</span></td>
+                <td className="px-4 py-3"><span className={product.isActive ? 'admin-badge admin-badge-delivered' : 'admin-badge admin-badge-cancelled'}>{product.isActive ? 'Live' : 'Hidden'}</span></td>
+                <td className="px-4 py-3"><div className="flex items-center gap-1">
+                  <Link href={`/admin/products/${product.id}/edit`} className="p-2 text-zinc-500 hover:text-[#C9A84C]" title="Edit product"><Pencil className="h-4 w-4" /></Link>
+                  <form action={toggleProduct.bind(null, product.id)}><button className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={product.isActive ? 'Hide product' : 'Publish product'}>{product.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></form>
+                  <form action={archiveOrDeleteProduct.bind(null, product.id)}><ConfirmSubmitButton message={product._count.orderItems ? 'This product has order history and will be archived. Continue?' : 'Permanently delete this product?'} label={product._count.orderItems ? 'Archive' : 'Delete'} /></form>
+                </div></td>
               </tr>
             ))}
           </tbody>
         </table>
-        {products.length === 0 && (
-          <div className="p-12 text-center">
-            <Package className="h-10 w-10 text-[#3A3A38] mx-auto mb-3" />
-            <p className="text-[#3A3A38] font-mono text-[10px] uppercase tracking-widest">No products yet</p>
-            <Link href="/admin/products/new" className="admin-btn-primary mt-4 inline-flex">
-              <Plus className="h-3.5 w-3.5" /> Add First Product
-            </Link>
-          </div>
-        )}
+        {products.length === 0 && <div className="p-12 text-center"><Package className="mx-auto mb-3 h-10 w-10 text-[#3A3A38]" /><p className="text-[10px] font-mono uppercase tracking-widest text-[#3A3A38]">No products yet</p><Link href="/admin/products/new" className="admin-btn-primary mt-4 inline-flex"><Plus className="h-3.5 w-3.5" />Add first product</Link></div>}
       </div>
     </div>
   );

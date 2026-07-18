@@ -1,83 +1,116 @@
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { Eye, EyeOff, MessageSquare, Star } from 'lucide-react';
+import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-export default async function AdminTestimonials() {
-  const testimonials = await prisma.testimonial.findMany({
-    orderBy: { createdAt: 'desc' }
-  });
+import { deleteMediaIfOrphaned } from '@/lib/media';
+import MediaUploadField from '@/components/admin/MediaUploadField';
+import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 
-  async function createTestimonial(formData: FormData) {
+export default async function AdminTestimonials() {
+  await requireAuth();
+  const testimonials = await prisma.testimonial.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'desc' }] });
+
+  async function createReview(formData: FormData) {
     'use server';
     await requireAuth();
-    const name = formData.get('name') as string;
-    const quote = formData.get('quote') as string;
-    const photoOrVideoUrl = formData.get('photoOrVideoUrl') as string;
-
+    const screenshotUrl = String(formData.get('screenshotUrl') || '');
+    if (!screenshotUrl.startsWith('/api/media/')) throw new Error('Upload a review screenshot first.');
+    const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
     await prisma.testimonial.create({
-      data: { name, quote, photoOrVideoUrl }
+      data: {
+        name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
+        quote: String(formData.get('quote') || '').trim().slice(0, 1000),
+        photoOrVideoUrl: screenshotUrl,
+        rating,
+        order: testimonials.length,
+        isActive: true,
+      },
     });
     revalidatePath('/admin/testimonials');
+    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
+  }
+
+  async function toggleReview(id: string) {
+    'use server';
+    await requireAuth();
+    const review = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
+    await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
+    revalidatePath('/admin/testimonials');
+    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+  }
+
+  async function deleteReview(id: string) {
+    'use server';
+    await requireAuth();
+    const review = await prisma.testimonial.delete({ where: { id } });
+    await deleteMediaIfOrphaned(review.photoOrVideoUrl);
+    revalidatePath('/admin/testimonials');
+    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex flex-col gap-1 border-b border-neutral-900 pb-6">
-        <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">Testimonials</h1>
-        <p className="text-xs text-zinc-500">Manage client social proof</p>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div className="border-b border-neutral-900 pb-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Client reviews</h1>
+        <p className="mt-1 text-xs text-zinc-500">Upload real chat screenshots. No stock customer portraits are shown.</p>
       </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Add Testimonial Form */}
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
-          <div className="bg-zinc-950 p-6 border border-zinc-900 rounded-lg shadow-sm sticky top-8 space-y-6">
+          <form action={createReview} className="sticky top-24 space-y-5 rounded-xl border border-zinc-900 bg-zinc-950 p-6">
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">Add Testimonial</h2>
-              <p className="text-xs text-zinc-500 mt-1">Feature a new customer review.</p>
+              <h2 className="text-sm font-semibold text-zinc-100">Add review screenshot</h2>
+              <p className="mt-1 text-xs text-zinc-500">Crop or redact personal details before uploading when needed.</p>
             </div>
-            <form action={createTestimonial} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-400">Customer Name</label>
-                <input required name="name" type="text" placeholder="e.g. Sarah M." className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-400">Photo / Video URL</label>
-                <input required name="photoOrVideoUrl" type="url" placeholder="https://..." className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors font-mono" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-400">Quote</label>
-                <textarea required name="quote" placeholder="What did they say?" className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors h-24 resize-none"></textarea>
-              </div>
-              <button type="submit" className="w-full bg-zinc-100 hover:bg-zinc-200 text-zinc-950 py-2.5 rounded-md text-xs font-medium transition-colors">
-                Add Testimonial
-              </button>
-            </form>
-          </div>
+            <MediaUploadField name="screenshotUrl" purpose="review" label="Chat screenshot" accept="image/jpeg,image/png,image/webp" required help="JPG, PNG, or WebP up to 12 MB." />
+            <div>
+              <label className="mb-1.5 block text-xs text-zinc-400">Customer label</label>
+              <input name="name" maxLength={80} placeholder="e.g. Verified client" className="admin-input w-full" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs text-zinc-400">Optional excerpt</label>
+              <textarea name="quote" maxLength={1000} placeholder="Short accessible summary of the screenshot" className="admin-input h-24 w-full resize-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs text-zinc-400">Rating</label>
+              <select name="rating" defaultValue="5" className="admin-input w-full">
+                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}
+              </select>
+            </div>
+            <button className="admin-btn-primary w-full justify-center">Publish review</button>
+          </form>
         </div>
 
-        {/* Testimonials List */}
-        <div className="lg:col-span-2">
-          <div className="bg-[#0a0a0a] border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-neutral-900 bg-neutral-950 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
-                  <th className="p-5 font-semibold">Customer</th>
-                  <th className="p-5 font-semibold">Quote</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-900">
-                {testimonials.map(t => (
-                  <tr key={t.id} className="hover:bg-neutral-900/50 transition-colors text-sm group">
-                    <td className="p-5 font-medium text-neutral-200 whitespace-nowrap">{t.name}</td>
-                    <td className="p-5 text-neutral-400 italic text-sm leading-relaxed">&quot;{t.quote}&quot;</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {testimonials.length === 0 && (
-              <p className="p-10 text-center text-neutral-600 font-mono text-xs uppercase tracking-widest">No testimonials found.</p>
-            )}
-          </div>
+        <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
+          {testimonials.map((review) => (
+            <article key={review.id} className="admin-card overflow-hidden">
+              <div className="aspect-[4/5] bg-black">
+                <img src={review.photoOrVideoUrl} alt={review.quote || `Review screenshot from ${review.name}`} className="h-full w-full object-contain" />
+              </div>
+              <div className="space-y-3 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="truncate text-sm font-semibold text-zinc-100">{review.name}</p>
+                  <span className={review.isActive ? 'admin-badge admin-badge-delivered' : 'admin-badge admin-badge-cancelled'}>{review.isActive ? 'Visible' : 'Hidden'}</span>
+                </div>
+                <div className="flex gap-0.5 text-[#C9A84C]">{Array.from({ length: review.rating }, (_, index) => <Star key={index} className="h-3 w-3 fill-current" />)}</div>
+                {review.quote && <p className="line-clamp-3 text-xs leading-relaxed text-zinc-500">{review.quote}</p>}
+                <div className="flex justify-end gap-2 border-t border-zinc-900 pt-3">
+                  <form action={toggleReview.bind(null, review.id)}>
+                    <button className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={review.isActive ? 'Hide review' : 'Show review'}>
+                      {review.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </form>
+                  <form action={deleteReview.bind(null, review.id)}><ConfirmSubmitButton message="Delete this review and its screenshot?" /></form>
+                </div>
+              </div>
+            </article>
+          ))}
+          {testimonials.length === 0 && (
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-zinc-800 py-16 text-center">
+              <MessageSquare className="mx-auto h-8 w-8 text-zinc-700" />
+              <p className="mt-3 text-xs font-mono uppercase tracking-widest text-zinc-600">No real reviews uploaded yet</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

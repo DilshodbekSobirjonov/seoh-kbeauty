@@ -17,13 +17,13 @@ model Category {
 }
 
 model Brand {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  logoUrl     String?
-  products    Product[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  logoUrl   String?
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Product {
@@ -31,15 +31,15 @@ model Product {
   name          String
   slug          String         @unique
   description   String
-  price         Float          // in MAD
-  images        String[]       // Array of URLs
+  price         Float // in MAD
+  images        String[] // Array of URLs
   stock         Int
-  skinConcern   String?        // E.g., acne, pigmentation, dryness
+  skinConcern   String? // E.g., acne, pigmentation, dryness
   isActive      Boolean        @default(true)
   categoryId    String
   category      Category       @relation(fields: [categoryId], references: [id])
   brandId       String?
-  brand         Brand?         @relation(fields: [brandId], references: [id])
+  brand         Brand?         @relation(fields: [brandId], references: [id], onDelete: SetNull)
   orderItems    OrderItem[]
   productVideos ProductVideo[]
   createdAt     DateTime       @default(now())
@@ -64,25 +64,29 @@ enum PaymentStatus {
 }
 
 model Order {
-  id               String        @id @default(cuid())
-  customerName     String
-  customerPhone    String
-  customerAddress  String
-  city             String
-  totalAmount      Float
-  status           OrderStatus   @default(PENDING)
-  paymentMethod    PaymentMethod @default(COD)
-  paymentStatus    PaymentStatus @default(UNPAID)
-  notes            String?
-  items            OrderItem[]
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  idempotencyKey  String?       @unique
+  customerName    String
+  customerPhone   String
+  customerAddress String
+  city            String
+  totalAmount     Float
+  status          OrderStatus   @default(PENDING)
+  paymentMethod   PaymentMethod @default(COD)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  notes           String?
+  cancelledAt     DateTime?
+  deliveredAt     DateTime?
+  stockRestocked  Boolean       @default(false)
+  items           OrderItem[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }
 
 model OrderItem {
   id           String   @id @default(cuid())
   orderId      String
-  order        Order    @relation(fields: [orderId], references: [id])
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId    String
   product      Product  @relation(fields: [productId], references: [id])
   quantity     Int
@@ -92,11 +96,15 @@ model OrderItem {
 }
 
 model Admin {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String              @id @default(cuid())
+  email          String              @unique
+  passwordHash   String
+  sessionVersion Int                 @default(0)
+  lastLoginAt    DateTime?
+  recoveryCodes  AdminRecoveryCode[]
+  mediaUploads   MediaAsset[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 }
 
 model Testimonial {
@@ -104,17 +112,66 @@ model Testimonial {
   name            String
   photoOrVideoUrl String
   quote           String
+  rating          Int      @default(5)
   order           Int      @default(0)
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
 
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+model MediaAsset {
+  id                String    @id @default(cuid())
+  storageKey        String    @unique
+  originalName      String
+  mimeType          String
+  size              Int
+  kind              MediaKind
+  uploadedByAdminId String?
+  uploadedByAdmin   Admin?    @relation(fields: [uploadedByAdminId], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now())
+
+  @@index([kind, createdAt])
+}
+
+model AdminRecoveryCode {
+  id          String    @id @default(cuid())
+  adminId     String
+  admin       Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  email       String
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([adminId, createdAt])
+  @@index([expiresAt])
+}
+
+model SiteSettings {
+  id                 String   @id @default("default")
+  adminRecoveryEmail String   @default("sobirjonovdilshodbek1@gmail.com")
+  updatedAt          DateTime @updatedAt
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+}
+
 model ProductVideo {
   id        String   @id @default(cuid())
   videoUrl  String
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   order     Int      @default(0)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -125,6 +182,8 @@ model FAQ {
   id         String   @id @default(cuid())
   questionFr String
   answerFr   String
+  questionEn String   @default("")
+  answerEn   String   @default("")
   questionAr String
   answerAr   String
   order      Int      @default(0)

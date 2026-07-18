@@ -1,20 +1,25 @@
 import { prisma } from '@/lib/prisma';
-import { Mail, Trash2, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { revalidatePath } from 'next/cache';
+import { requireAuth } from '@/lib/auth';
+import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 
 async function markAsRead(id: string) {
   'use server';
+  await requireAuth();
   await prisma.contactMessage.update({ where: { id }, data: { isRead: true } });
   revalidatePath('/admin/contacts');
 }
 
 async function deleteMessage(id: string) {
   'use server';
+  await requireAuth();
   await prisma.contactMessage.delete({ where: { id } });
   revalidatePath('/admin/contacts');
 }
 
 export default async function AdminContactsPage() {
+  await requireAuth();
   const messages = await prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' } });
 
   return (
@@ -70,13 +75,7 @@ export default async function AdminContactsPage() {
                         </button>
                       </form>
                     )}
-                    <form action={deleteMessage.bind(null, msg.id)}>
-                      <button type="submit" className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors" title="Supprimer" onClick={(e) => {
-                        if (!confirm('Voulez-vous vraiment supprimer ce message ?')) e.preventDefault();
-                      }}>
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </form>
+                    <form action={deleteMessage.bind(null, msg.id)}><ConfirmSubmitButton message="Supprimer définitivement ce message ?" label="Supprimer" /></form>
                   </div>
                 </td>
               </tr>

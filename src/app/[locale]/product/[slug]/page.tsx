@@ -1,16 +1,20 @@
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import AddToCartButton from '@/components/AddToCartButton';
+import ProductGallery from '@/components/ProductGallery';
+import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
 
 export default async function ProductPage({
   params,
 }: {
   params: Promise<{ slug: string; locale: string }>;
 }) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Index' });
 
-  const product = await prisma.product.findUnique({
-    where: { slug },
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
     include: { category: true }
   });
 
@@ -20,20 +24,17 @@ export default async function ProductPage({
 
   return (
     <div className="max-w-7xl mx-auto px-8 py-20 flex flex-col md:flex-row gap-16">
-      <div className="w-full md:w-1/2">
-        <div className="aspect-square bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl">
-          {product.images[0] ? (
-            <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-zinc-600 font-mono text-lg">No Image</div>
-          )}
-        </div>
-      </div>
+      <ProductGallery
+        images={product.images}
+        productName={product.name}
+        noImageLabel={t('noImage')}
+        viewImageLabel={t('viewImage')}
+      />
       
       <div className="w-full md:w-1/2 flex flex-col justify-center space-y-6">
-        <a href="../shop" className="text-[10px] uppercase tracking-wider text-zinc-500 hover:text-[#cca43b] transition-colors mb-2 inline-block font-mono">
-          ← Back to Shop
-        </a>
+        <Link href="/shop" className="text-[10px] uppercase tracking-wider text-zinc-500 hover:text-[#cca43b] transition-colors mb-2 inline-block font-mono">
+          &larr; {t('backToShop')}
+        </Link>
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-widest text-[#cca43b] font-bold font-mono">{product.category.name}</p>
           <h1 className="text-3xl md:text-4xl font-serif text-white tracking-wide">{product.name}</h1>
@@ -46,7 +47,7 @@ export default async function ProductPage({
 
         {product.skinConcern && (
           <div className="flex items-center gap-3 pt-2">
-            <span className="text-xs font-medium text-zinc-400">Target Concern:</span>
+            <span className="text-xs font-medium text-zinc-400">{t('targetConcern')}:</span>
             <span className="bg-[#cca43b]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest border border-[#cca43b]/20 text-[#cca43b] rounded-full">{product.skinConcern}</span>
           </div>
         )}
@@ -56,13 +57,14 @@ export default async function ProductPage({
           name: product.name,
           price: product.price,
           slug: product.slug,
-          image: product.images[0]
+          image: product.images[0],
+          stock: product.stock,
         }} />
 
         <div className="text-xs text-zinc-400 space-y-3 bg-zinc-950 p-6 border border-zinc-900 rounded-xl leading-relaxed">
-          <p className="flex items-center gap-2.5"><span className="text-[#cca43b] text-base">✦</span> Cash on Delivery exclusively</p>
-          <p className="flex items-center gap-2.5"><span className="text-[#cca43b] text-base">✦</span> Direct import from Seoul</p>
-          <p className="flex items-center gap-2.5"><span className="text-[#cca43b] text-base">✦</span> Premium Moroccan customer support</p>
+          <p className="flex items-center gap-2.5"><span aria-hidden="true" className="text-base text-[#cca43b]">✦</span> {t('codOnly')}</p>
+          <p className="flex items-center gap-2.5"><span aria-hidden="true" className="text-base text-[#cca43b]">✦</span> {t('directImport')}</p>
+          <p className="flex items-center gap-2.5"><span aria-hidden="true" className="text-base text-[#cca43b]">✦</span> {t('premiumSupport')}</p>
         </div>
       </div>
     </div>

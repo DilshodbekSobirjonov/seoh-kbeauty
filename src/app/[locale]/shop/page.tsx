@@ -1,14 +1,20 @@
 import { prisma } from '@/lib/prisma';
 import ProductCard from '@/components/ProductCard';
+import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
 
 export default async function ShopPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>;
   searchParams: Promise<{ category?: string; concern?: string; brand?: string }>;
 }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Index' });
   const { category, concern, brand } = await searchParams;
 
-  const whereClause: { category?: { slug: string }; skinConcern?: string; brand?: { slug: string } } = {};
+  const whereClause: { isActive: boolean; category?: { slug: string }; skinConcern?: string; brand?: { slug: string } } = { isActive: true };
   if (category) {
     whereClause.category = { slug: category };
   }
@@ -29,7 +35,7 @@ export default async function ShopPage({
   const brands = await prisma.brand.findMany({ orderBy: { name: 'asc' } });
   
   // Get unique skin concerns
-  const allProducts = await prisma.product.findMany({ select: { skinConcern: true } });
+  const allProducts = await prisma.product.findMany({ where: { isActive: true }, select: { skinConcern: true } });
   const skinConcerns = Array.from(new Set(allProducts.map(p => p.skinConcern).filter((c): c is string => Boolean(c))));
 
   const buildUrl = (updates: { category?: string | null; concern?: string | null; brand?: string | null }) => {
@@ -53,16 +59,16 @@ export default async function ShopPage({
       {/* Filters Sidebar */}
       <aside className="w-full md:w-60 shrink-0 space-y-8">
         <div className="border-b border-[#1E1E1E] pb-4">
-          <h2 className="text-lg font-serif font-bold text-[#F2EDE4] tracking-tight">Filtres</h2>
+          <h2 className="text-lg font-serif font-bold text-[#F2EDE4] tracking-tight">{t('filters')}</h2>
         </div>
         
         {/* Brands Filter */}
         {brands.length > 0 && (
           <div className="space-y-3.5">
-            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">Marques</h3>
+            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('brands')}</h3>
             <ul className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin pr-2">
               <li>
-                <a
+                <Link
                   href={buildUrl({ brand: null })}
                   className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                     !brand
@@ -70,12 +76,12 @@ export default async function ShopPage({
                       : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
                   }`}
                 >
-                  Toutes
-                </a>
+                  {t('all')}
+                </Link>
               </li>
               {brands.map(b => (
                 <li key={b.id}>
-                  <a
+                  <Link
                     href={buildUrl({ brand: b.slug })}
                     className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
                       brand === b.slug
@@ -84,7 +90,7 @@ export default async function ShopPage({
                     }`}
                   >
                     {b.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -93,10 +99,10 @@ export default async function ShopPage({
 
         {/* Categories Filter */}
         <div className="space-y-3.5">
-          <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">Catégories</h3>
+          <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('categories')}</h3>
           <ul className="space-y-1">
             <li>
-              <a
+              <Link
                 href={buildUrl({ category: null })}
                 className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                   !category
@@ -104,12 +110,12 @@ export default async function ShopPage({
                     : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
                 }`}
               >
-                Toutes
-              </a>
+                {t('all')}
+              </Link>
             </li>
             {categories.map(cat => (
               <li key={cat.id}>
-                <a
+                <Link
                   href={buildUrl({ category: cat.slug })}
                   className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                     category === cat.slug
@@ -118,7 +124,7 @@ export default async function ShopPage({
                   }`}
                 >
                   {cat.name}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -127,10 +133,10 @@ export default async function ShopPage({
         {/* Skin Concern Filter */}
         {skinConcerns.length > 0 && (
           <div className="space-y-3.5">
-            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">Préoccupations</h3>
+            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('concerns')}</h3>
             <ul className="space-y-1">
               <li>
-                <a
+                <Link
                   href={buildUrl({ concern: null })}
                   className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
                     !concern
@@ -138,12 +144,12 @@ export default async function ShopPage({
                       : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
                   }`}
                 >
-                  Toutes
-                </a>
+                  {t('all')}
+                </Link>
               </li>
               {skinConcerns.map(c => (
                 <li key={c}>
-                  <a
+                  <Link
                     href={buildUrl({ concern: c })}
                     className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
                       concern === c
@@ -152,7 +158,7 @@ export default async function ShopPage({
                     }`}
                   >
                     {c}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -164,17 +170,17 @@ export default async function ShopPage({
       <main className="flex-1">
         <div className="mb-6 flex items-center justify-between border-b border-[#1E1E1E] pb-4">
           <p className="text-sm font-mono text-[#5A5550]">
-            {products.length} {products.length === 1 ? 'produit trouvé' : 'produits trouvés'}
+            {products.length} {products.length === 1 ? t('productFound') : t('productsFound')}
           </p>
         </div>
 
         {products.length === 0 ? (
           <div className="py-20 text-center glass-panel rounded-2xl">
-            <h3 className="text-xl font-serif font-bold text-[#F2EDE4]">Aucun produit trouvé</h3>
-            <p className="text-[#9A9590] mt-2">Essayez de modifier vos filtres.</p>
-            <a href="/shop" className="inline-block mt-6 text-[#C9A84C] hover:text-[#E8C96A] font-mono text-sm underline underline-offset-4 decoration-[rgba(201,168,76,0.3)]">
-              Effacer tous les filtres
-            </a>
+            <h3 className="text-xl font-serif font-bold text-[#F2EDE4]">{t('noProducts')}</h3>
+            <p className="text-[#9A9590] mt-2">{t('adjustFilters')}</p>
+            <Link href="/shop" className="inline-block mt-6 text-[#C9A84C] hover:text-[#E8C96A] font-mono text-sm underline underline-offset-4 decoration-[rgba(201,168,76,0.3)]">
+              {t('clearFilters')}
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12">

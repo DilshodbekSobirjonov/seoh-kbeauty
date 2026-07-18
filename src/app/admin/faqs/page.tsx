@@ -1,8 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { deleteFAQ } from './actions';
+import { requireAuth } from '@/lib/auth';
+import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 
 export default async function AdminFAQs() {
+  await requireAuth();
   const faqs = await prisma.fAQ.findMany({
     orderBy: { order: 'asc' }
   });
@@ -25,6 +28,7 @@ export default async function AdminFAQs() {
             <tr className="border-b border-neutral-900 bg-neutral-950 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
               <th className="p-5 font-semibold w-16 text-center">Order</th>
               <th className="p-5 font-semibold">Question (Fr)</th>
+              <th className="p-5 font-semibold">Question (En)</th>
               <th className="p-5 font-semibold">Question (Ar)</th>
               <th className="p-5 font-semibold text-center">Status</th>
               <th className="p-5 font-semibold text-right">Actions</th>
@@ -35,6 +39,7 @@ export default async function AdminFAQs() {
               <tr key={faq.id} className="hover:bg-neutral-900/50 transition-colors text-sm group">
                 <td className="p-5 text-center text-neutral-400 font-mono text-xs">{faq.order}</td>
                 <td className="p-5 text-neutral-200 font-medium max-w-xs truncate">{faq.questionFr}</td>
+                <td className="p-5 text-neutral-200 font-medium max-w-xs truncate">{faq.questionEn}</td>
                 <td className="p-5 text-neutral-200 font-medium max-w-xs truncate" dir="rtl">{faq.questionAr}</td>
                 <td className="p-5 text-center">
                   <span className={`px-2 py-1 text-[9px] font-mono uppercase tracking-widest font-bold rounded-md ${faq.isActive ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-neutral-800 text-neutral-500 border border-neutral-700'}`}>
@@ -48,9 +53,7 @@ export default async function AdminFAQs() {
                     </Link>
                     <form action={deleteFAQ}>
                       <input type="hidden" name="id" value={faq.id} />
-                      <button type="submit" className="text-xs font-medium text-red-400 hover:text-red-300 transition-colors">
-                        Delete
-                      </button>
+                      <ConfirmSubmitButton message="Delete this FAQ?" label="Delete" className="text-xs font-medium text-red-400 hover:text-red-300 transition-colors" />
                     </form>
                   </div>
                 </td>

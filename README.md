@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SEOH K-Beauty
 
-## Getting Started
+Production-oriented multilingual K-Beauty storefront for Morocco. The application uses Next.js 16, PostgreSQL/Prisma, cash on delivery, a secured admin panel, Cloudflare R2 uploads, and Gmail-based admin password recovery.
 
-First, run the development server:
+Customer accounts and online payments are intentionally not part of this product. Checkout is guest-only and payment is collected on delivery.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Local setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Requirements: Node.js 20+ and PostgreSQL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env` and replace every placeholder.
+3. Run `npm run db:migrate`.
+4. For a new database only, set a strong `ADMIN_INITIAL_PASSWORD` and run `npm run db:seed`. Demo products are skipped unless `SEED_DEMO_CATALOG=true` is explicitly set for local or staging use.
+5. Run `npm run dev` and open `http://localhost:3000`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Never commit `.env`, Gmail App Passwords, R2 secrets, or database credentials.
 
-## Learn More
+## Cloudflare R2 uploads
 
-To learn more about Next.js, take a look at the following resources:
+The configured account ID is `c17088ff901578c13fb0d59ec64286cc` and the bucket is `seohk`. The S3 client endpoint must not include the bucket path:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`https://c17088ff901578c13fb0d59ec64286cc.r2.cloudflarestorage.com`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+In Cloudflare, create an R2 API token with Object Read & Write permission scoped only to `seohk`. Add the generated Access Key ID and Secret Access Key to Railway using the `R2_*` variables in `.env.example`.
 
-## Deploy on Vercel
+Direct browser uploads use short-lived, content-type-restricted presigned PUT URLs. In the R2 bucket settings, add a CORS policy based on `cloudflare-r2-cors.example.json` and replace the example production origin with the exact deployed domain. Keep `http://localhost:3000` only if local upload testing is needed.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The R2 S3 API remains private. Public media is streamed through `/api/media/:id`, which provides immutable cache headers and byte-range support for video playback.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Admin recovery email
+
+The initial sign-in and recovery address is `sobirjonovdilshodbek1@gmail.com`. Both addresses can be changed under Admin → Settings after confirming the current password.
+
+For Gmail SMTP:
+
+1. Enable two-step verification on the sending Google account.
+2. Create a Google App Password.
+3. Set `SMTP_USER` and `SMTP_APP_PASSWORD` in Railway. Do not use the normal Gmail password.
+
+Recovery codes are single-use, expire after 10 minutes, have attempt limits, are rate-limited by email/IP, and invalidate existing admin sessions after a password reset.
+
+## Railway deployment
+
+1. Attach a Railway PostgreSQL service and set `DATABASE_URL` using its reference variable.
+2. Add all production variables listed in `.env.example`.
+3. Configure the R2 CORS production origin before testing uploads.
+4. Deploy. `railway.json` builds the standalone Next.js server, runs `prisma migrate deploy` before release, starts on Railway's injected `PORT`, and checks `/api/health`.
+5. Run `npm run db:seed` once if the production database has no admin. The production seed does not create or overwrite product inventory unless the demo flag is explicitly enabled.
+
+Use separate Railway environments and databases for staging and production. Enable PostgreSQL backups and alerting before accepting real orders.
+
+## Verification
+
+- `npm run lint`
+- `npm run build`
+- `npm audit --omit=dev`
+
+Known transitive advisories in framework-pinned PostCSS and Hono packages are resolved with narrow `overrides` in `package.json`. Re-run the audit during every dependency update and do not use `npm audit fix --force` without reviewing its proposed framework changes.
+
+See `docs/PRODUCTION_AUDIT.md` for the project audit and the operational acceptance checklist.

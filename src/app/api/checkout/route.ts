@@ -1,56 +1,111 @@
-import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
-export async function POST(req: Request) {
+const checkoutSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(9).max(30).regex(/^\+?[0-9()\-\s.]+$/),
+  address: z.string().trim().min(8).max(500),
+  city: z.string().trim().min(2).max(100),
+  notes: z.string().trim().max(1000).optional().default(''),
+  idempotencyKey: z.string().uuid(),
+  items: z.array(z.object({
+    id: z.string().cuid(),
+    quantity: z.number().int().min(1).max(20),
+  })).min(1).max(50),
+});
+
+function requestIp(request: Request) {
+  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || request.headers.get('x-real-ip')
+    || 'unknown';
+}
+
+export async function POST(request: Request) {
+  let parsedIdempotencyKey: string | undefined;
   try {
-    const body = await req.json();
-    const { name, phone, address, city, notes, items } = body;
-
-    if (!name || !phone || !address || !city || !items || items.length === 0) {
-      return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
+    const contentLength = Number(request.headers.get('content-length') || 0);
+    if (contentLength > 50_000) return Response.json({ success: false, error: 'Request too large.' }, { status: 413 });
+    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+      return Response.json({ success: false, error: 'Content-Type must be application/json.' }, { status: 415 });
     }
 
-    // Securely fetch correct prices from the DB
-    const productIds = items.map((item: { id: string }) => item.id);
-    const dbProducts = await prisma.product.findMany({
-      where: { id: { in: productIds } },
-      select: { id: true, price: true }
-    });
+    const limit = await consumeRateLimit('checkout', requestIp(request), 8, 60 * 60);
+    if (!limit.allowed) return Response.json({ success: false, error: 'Too many orders. Please contact support if you need help.' }, { status: 429 });
 
-    let secureTotalAmount = 0;
-    const orderItems = items.map((item: { id: string, quantity: number }) => {
-      const product = dbProducts.find(p => p.id === item.id);
-      if (!product) throw new Error(`Product ${item.id} not found`);
-      
-      secureTotalAmount += product.price * item.quantity;
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 50_000) {
+      return Response.json({ success: false, error: 'Request too large.' }, { status: 413 });
+    }
+    const input = checkoutSchema.parse(JSON.parse(rawBody));
+    parsedIdempotencyKey = input.idempotencyKey;
+    const existing = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+    if (existing) return Response.json({ success: true, orderId: existing.id });
 
-      return {
-        productId: item.id,
-        quantity: item.quantity,
-        priceAtOrder: product.price
-      };
-    });
+    const quantities = new Map<string, number>();
+    for (const item of input.items) quantities.set(item.id, (quantities.get(item.id) || 0) + item.quantity);
+    const requestedItems = Array.from(quantities, ([id, quantity]) => ({ id, quantity }));
+    if (requestedItems.some((item) => item.quantity > 20)) {
+      return Response.json({ success: false, error: 'Maximum quantity is 20 per product.' }, { status: 400 });
+    }
 
-    const order = await prisma.order.create({
-      data: {
-        customerName: name,
-        customerPhone: phone,
-        customerAddress: address,
-        city,
-        notes,
-        totalAmount: secureTotalAmount,
-        status: 'PENDING',
-        paymentMethod: 'COD',
-        paymentStatus: 'UNPAID',
-        items: {
-          create: orderItems
-        }
+    const order = await prisma.$transaction(async (tx) => {
+      const products = await tx.product.findMany({
+        where: { id: { in: requestedItems.map((item) => item.id) }, isActive: true },
+        select: { id: true, price: true, stock: true, name: true },
+      });
+      if (products.length !== requestedItems.length) throw new Error('PRODUCT_UNAVAILABLE');
+
+      let totalAmount = 0;
+      const orderItems = [];
+      for (const requested of requestedItems) {
+        const product = products.find((candidate) => candidate.id === requested.id)!;
+        const reserved = await tx.product.updateMany({
+          where: { id: product.id, isActive: true, stock: { gte: requested.quantity } },
+          data: { stock: { decrement: requested.quantity } },
+        });
+        if (reserved.count !== 1) throw new Error(`OUT_OF_STOCK:${product.name}`);
+        totalAmount += product.price * requested.quantity;
+        orderItems.push({ productId: product.id, quantity: requested.quantity, priceAtOrder: product.price });
       }
+
+      return tx.order.create({
+        data: {
+          idempotencyKey: input.idempotencyKey,
+          customerName: input.name,
+          customerPhone: input.phone,
+          customerAddress: input.address,
+          city: input.city,
+          notes: input.notes || null,
+          totalAmount: Math.round(totalAmount * 100) / 100,
+          status: 'PENDING',
+          paymentMethod: 'COD',
+          paymentStatus: 'UNPAID',
+          items: { create: orderItems },
+        },
+      });
     });
 
-    return NextResponse.json({ success: true, orderId: order.id });
-  } catch (error: unknown) {
-    console.error('Checkout error:', error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+    return Response.json({ success: true, orderId: order.id }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && parsedIdempotencyKey) {
+      const existing = await prisma.order.findUnique({ where: { idempotencyKey: parsedIdempotencyKey } });
+      if (existing) return Response.json({ success: true, orderId: existing.id });
+    }
+    if (error instanceof z.ZodError) {
+      return Response.json({ success: false, error: error.issues[0]?.message || 'Invalid order details.' }, { status: 400 });
+    }
+    if (error instanceof SyntaxError) {
+      return Response.json({ success: false, error: 'Malformed JSON request.' }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === 'PRODUCT_UNAVAILABLE') {
+      return Response.json({ success: false, error: 'One or more products are no longer available.' }, { status: 409 });
+    }
+    if (error instanceof Error && error.message.startsWith('OUT_OF_STOCK:')) {
+      return Response.json({ success: false, error: `${error.message.slice(13)} does not have enough stock.` }, { status: 409 });
+    }
+    console.error('Checkout failed:', error);
+    return Response.json({ success: false, error: 'We could not place the order. Please try again.' }, { status: 500 });
   }
 }

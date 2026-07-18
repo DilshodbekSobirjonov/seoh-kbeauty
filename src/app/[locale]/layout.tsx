@@ -6,6 +6,18 @@ import { CartProvider } from '@/components/CartContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import '../globals.css';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: { default: 'SEOH K-Beauty Morocco', template: '%s | SEOH K-Beauty' },
+  description: 'Authentic Korean skincare and cosmetics delivered across Morocco with cash on delivery.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  openGraph: {
+    title: 'SEOH K-Beauty Morocco',
+    description: 'Authentic K-Beauty from Seoul to Morocco.',
+    type: 'website',
+  },
+};
 
 export default async function LocaleLayout({
   children,
@@ -23,8 +35,8 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
-      <body className="bg-[#050505] text-white antialiased min-h-screen flex flex-col font-sans select-none selection:bg-[#cca43b] selection:text-black">
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <body className="bg-[#050505] text-white antialiased min-h-screen flex flex-col font-sans selection:bg-[#cca43b] selection:text-black">
         <NextIntlClientProvider messages={messages}>
           <CartProvider>
             <Header />

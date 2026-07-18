@@ -1,7 +1,10 @@
 import { prisma } from '@/lib/prisma';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
 
-export default async function BrandsPage() {
+export default async function BrandsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Index' });
   const brands = await prisma.brand.findMany({
     orderBy: { name: 'asc' }
   });
@@ -10,11 +13,11 @@ export default async function BrandsPage() {
     <div className="bg-white min-h-[75vh] py-16 sm:py-24">
       <div className="container-seoh max-w-5xl mx-auto px-4">
         <div className="text-center mb-16">
-          <h1 className="font-serif text-3xl sm:text-4xl text-[#080808] font-normal tracking-tight">Nos Marques</h1>
+          <h1 className="font-serif text-3xl sm:text-4xl text-[#080808] font-normal tracking-tight">{t('brandsTitle')}</h1>
         </div>
 
         {brands.length === 0 ? (
-          <p className="text-center text-[#5A5550] font-sans">Les marques arrivent bientôt.</p>
+          <p className="text-center text-[#5A5550] font-sans">{t('brandsEmpty')}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1">
             {brands.map((brand) => (

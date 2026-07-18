@@ -1,5 +1,7 @@
 ﻿import { prisma } from '@/lib/prisma';
-import { ShoppingBag, Package, TrendingUp, Clock, ArrowUpRight, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { ShoppingBag, Package, TrendingUp, Clock, ArrowUpRight } from 'lucide-react';
+import { requireAuth } from '@/lib/auth';
 
 function getBadgeClass(status: string) {
   const map: Record<string, string> = {
@@ -11,12 +13,17 @@ function getBadgeClass(status: string) {
 }
 
 export default async function AdminDashboard() {
-  const productsCount = await prisma.product.count();
-  const ordersCount = await prisma.order.count();
-  const recentOrders = await prisma.order.findMany({ take: 6, orderBy: { createdAt: 'desc' } });
-
-  const pendingCount = recentOrders.filter(o => o.status === 'PENDING').length;
-  const revenue = recentOrders.reduce((acc, o) => acc + Number(o.totalAmount), 0);
+  await requireAuth();
+  const [productsCount, productsThisWeekRows, ordersCount, pendingCount, delivered, recentOrders] = await Promise.all([
+    prisma.product.count({ where: { isActive: true } }),
+    prisma.$queryRaw<Array<{ count: number }>>`SELECT COUNT(*)::int AS "count" FROM "Product" WHERE "isActive" = true AND "createdAt" >= CURRENT_TIMESTAMP - INTERVAL '7 days'`,
+    prisma.order.count(),
+    prisma.order.count({ where: { status: 'PENDING' } }),
+    prisma.order.aggregate({ where: { status: 'DELIVERED', paymentStatus: 'PAID' }, _sum: { totalAmount: true } }),
+    prisma.order.findMany({ take: 6, orderBy: { createdAt: 'desc' } }),
+  ]);
+  const revenue = Number(delivered._sum.totalAmount || 0);
+  const productsThisWeek = productsThisWeekRows[0]?.count ?? 0;
 
   const stats = [
     {
@@ -25,8 +32,7 @@ export default async function AdminDashboard() {
       icon: Package,
       iconBg: 'rgba(201,168,76,0.12)',
       iconColor: '#C9A84C',
-      trend: '+2 this week',
-      trendUp: true,
+      trend: `${productsThisWeek} added in the last 7 days`,
     },
     {
       label: 'Total Orders',
@@ -35,16 +41,14 @@ export default async function AdminDashboard() {
       iconBg: 'rgba(99,102,241,0.12)',
       iconColor: '#818CF8',
       trend: 'All time',
-      trendUp: true,
     },
     {
-      label: 'Recent Revenue',
+      label: 'Delivered Revenue',
       value: revenue.toFixed(0) + ' MAD',
       icon: TrendingUp,
       iconBg: 'rgba(16,185,129,0.12)',
       iconColor: '#34D399',
-      trend: 'Last 6 orders',
-      trendUp: true,
+      trend: 'Paid COD orders',
     },
     {
       label: 'Pending Orders',
@@ -53,7 +57,6 @@ export default async function AdminDashboard() {
       iconBg: 'rgba(245,158,11,0.12)',
       iconColor: '#F59E0B',
       trend: 'Needs action',
-      trendUp: false,
     },
   ];
 
@@ -68,15 +71,11 @@ export default async function AdminDashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        {stats.map(({ label, value, icon: Icon, iconBg, iconColor, trend, trendUp }) => (
+        {stats.map(({ label, value, icon: Icon, iconBg, iconColor, trend }) => (
           <div key={label} className="admin-card p-4 lg:p-5 flex flex-col gap-3">
-            <div className="flex items-start justify-between">
+            <div className="flex items-start">
               <div className="admin-stat-icon" style={{ background: iconBg }}>
                 <Icon className="h-5 w-5" style={{ color: iconColor }} />
-              </div>
-              <div className={"flex items-center gap-1 text-[9px] font-mono px-2 py-1 rounded-full " + (trendUp ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400')}>
-                <ArrowUpRight className="h-2.5 w-2.5" />
-                <span>{trendUp ? '+' : ''}</span>
               </div>
             </div>
             <div>
@@ -92,7 +91,7 @@ export default async function AdminDashboard() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#5A5550] font-bold">Recent Orders</h2>
-          <a href="/admin/orders" className="admin-btn-ghost text-[9px]">View All <ArrowUpRight className="h-3 w-3" /></a>
+          <Link href="/admin/orders" className="admin-btn-ghost text-[9px]">View All <ArrowUpRight className="h-3 w-3" /></Link>
         </div>
 
         <div className="admin-card overflow-hidden overflow-x-auto">

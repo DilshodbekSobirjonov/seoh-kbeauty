@@ -1,23 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertCircle, KeyRound, Loader2, Mail } from 'lucide-react';
 import { login } from './actions';
-import { KeyRound, Mail, AlertCircle, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const passwordWasReset = searchParams.get('reset') === 'success';
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError(null);
     setLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await login(formData);
-
+    const result = await login(new FormData(event.currentTarget));
     if (result.error) {
       setError(result.error);
       setLoading(false);
@@ -28,79 +29,77 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6 bg-[#050505] relative overflow-hidden">
-      {/* Background Decorative Glows */}
-      <div className="absolute top-[10%] left-[10%] w-[300px] h-[300px] rounded-full bg-[#cca43b]/5 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[10%] right-[10%] w-[250px] h-[250px] rounded-full bg-amber-950/10 blur-[80px] pointer-events-none" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-6">
+      <div className="pointer-events-none absolute left-[10%] top-[10%] h-[300px] w-[300px] rounded-full bg-[#cca43b]/5 blur-[100px]" />
+      <div className="pointer-events-none absolute bottom-[10%] right-[10%] h-[250px] w-[250px] rounded-full bg-amber-950/10 blur-[80px]" />
 
-      <div className="w-full max-w-md bg-neutral-950/80 backdrop-blur-md p-10 border border-[#cca43b]/20 hover:border-[#cca43b]/40 rounded-2xl shadow-2xl transition-all duration-300 relative z-10">
-        
-        {/* Shield Icon Accent */}
-        <div className="mx-auto w-16 h-16 bg-[#cca43b]/10 border border-[#cca43b]/30 rounded-full flex items-center justify-center mb-6">
-          <KeyRound className="h-7 w-7 text-[#cca43b] animate-pulse" />
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#cca43b]/20 bg-neutral-950/80 p-8 shadow-2xl backdrop-blur-md transition-colors duration-300 hover:border-[#cca43b]/40 sm:p-10">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#cca43b]/30 bg-[#cca43b]/10">
+          <KeyRound className="h-7 w-7 text-[#cca43b]" />
         </div>
 
-        <h1 className="text-3xl font-serif font-bold text-white text-center tracking-widest uppercase mb-1">
-          SEOH
-        </h1>
-        <p className="text-[10px] font-mono tracking-[0.3em] text-[#cca43b] text-center uppercase mb-8 font-extrabold">
-          Admin Portal
-        </p>
+        <h1 className="mb-1 text-center font-serif text-3xl font-bold uppercase tracking-widest text-white">SEOH</h1>
+        <p className="mb-8 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.3em] text-[#cca43b]">Admin Portal</p>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-950/30 border border-red-900/50 rounded-xl flex items-start space-x-3 text-red-400 text-xs">
-            <AlertCircle className="h-4.5 w-4.5 flex-shrink-0 mt-0.5" />
-            <span className="leading-relaxed font-semibold">{error}</span>
+          <div role="alert" className="mb-6 flex items-start space-x-3 rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-xs text-red-400">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="font-semibold leading-relaxed">{error}</span>
           </div>
         )}
-        
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {passwordWasReset && !error && (
+          <p role="status" className="mb-6 rounded-xl border border-emerald-900/50 bg-emerald-950/30 p-4 text-xs font-semibold text-emerald-400">
+            Password updated. Sign in with your new password.
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6" aria-busy={loading}>
           <div className="space-y-2">
-            <label className="flex items-center space-x-2 text-[10px] uppercase tracking-widest font-mono font-bold text-gray-400">
+            <label htmlFor="admin-email" className="flex items-center space-x-2 font-mono text-[10px] font-bold uppercase tracking-widest text-gray-400">
               <Mail className="h-3 w-3 text-[#cca43b]" />
-              <span>Email Address</span>
+              <span>Email address</span>
             </label>
-            <input 
-              name="email" 
-              type="email" 
-              required 
-              placeholder="admin@seoh.ma"
-              className="w-full border border-neutral-800 bg-black/40 text-white rounded-xl p-3.5 text-sm placeholder-gray-600 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" 
+            <input
+              id="admin-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="sobirjonovdilshodbek1@gmail.com"
+              className="w-full rounded-xl border border-neutral-800 bg-black/40 p-3.5 font-mono text-sm text-white placeholder-gray-600 transition-all focus:border-[#cca43b] focus:outline-none focus:ring-1 focus:ring-[#cca43b]"
             />
           </div>
-          
+
           <div className="space-y-2">
-            <label className="flex items-center space-x-2 text-[10px] uppercase tracking-widest font-mono font-bold text-gray-400">
-              <KeyRound className="h-3 w-3 text-[#cca43b]" />
-              <span>Password</span>
-            </label>
-            <input 
-              name="password" 
-              type="password" 
-              required 
+            <div className="flex items-center justify-between">
+              <label htmlFor="admin-password" className="flex items-center space-x-2 font-mono text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                <KeyRound className="h-3 w-3 text-[#cca43b]" />
+                <span>Password</span>
+              </label>
+              <Link href="/admin/forgot-password" className="text-[10px] text-[#cca43b] hover:text-[#e5c56c]">Forgot password?</Link>
+            </div>
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
               placeholder="••••••••••••"
-              className="w-full border border-neutral-800 bg-black/40 text-white rounded-xl p-3.5 text-sm placeholder-gray-600 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" 
+              className="w-full rounded-xl border border-neutral-800 bg-black/40 p-3.5 font-mono text-sm text-white placeholder-gray-600 transition-all focus:border-[#cca43b] focus:outline-none focus:ring-1 focus:ring-[#cca43b]"
             />
           </div>
-          
-          <button 
-            type="submit" 
+
+          <button
+            type="submit"
             disabled={loading}
-            className="cursor-pointer w-full bg-gradient-to-r from-[#cca43b] to-[#e5c56c] text-black py-4 rounded-xl uppercase tracking-widest font-mono font-bold text-xs hover:brightness-110 active:scale-[0.98] transition-all duration-200 shadow-lg shadow-[#cca43b]/10 flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex w-full cursor-pointer items-center justify-center space-x-2 rounded-xl bg-gradient-to-r from-[#cca43b] to-[#e5c56c] py-4 font-mono text-xs font-bold uppercase tracking-widest text-black shadow-lg shadow-[#cca43b]/10 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? (
-              <>
-                <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                <span>Authenticating...</span>
-              </>
-            ) : (
-              <span>Authenticate</span>
-            )}
+            {loading ? <><Loader2 className="h-4 w-4 animate-spin" /><span>Authenticating...</span></> : <span>Authenticate</span>}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-neutral-900 flex items-center justify-center space-x-2 text-[10px] text-gray-500 font-mono">
-          <span>Secure AES/HMAC Session</span>
+        <div className="mt-8 flex items-center justify-center space-x-2 border-t border-neutral-900 pt-6 font-mono text-[10px] text-gray-500">
+          <span>Signed, HTTP-only admin session</span>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { ShoppingCart, Menu, X, Globe, Sparkles } from 'lucide-react';
+import { ShoppingCart, Menu, X, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useCart } from './CartContext';
@@ -24,9 +24,6 @@ export default function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close mobile menu on route change
-  useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
-
   const selectLanguage = (lang: string) => {
     router.replace(pathname, { locale: lang });
     setLangDropdownOpen(false);
@@ -37,9 +34,10 @@ export default function Header() {
     { href: '/shop',                label: t('shopAll')   },
     { href: '/shop?category=skincare',  label: t('skincare')  },
     { href: '/shop?category=cosmetics', label: t('cosmetics') },
-    { href: '/marques',             label: 'Marques'      },
+    { href: '/marques',             label: t('brandsNav')  },
+    { href: '/reviews',             label: t('customerReviews') },
     { href: '/story',               label: t('ourStory')  },
-    { href: '/contact',             label: 'Contact'      },
+    { href: '/contact',             label: t('contact')    },
   ];
 
   return (
@@ -55,11 +53,7 @@ export default function Header() {
         {/* Announcement Banner */}
         <div className="bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] text-[#080808] py-2 px-4 text-center overflow-hidden">
           <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase whitespace-nowrap">
-            {locale === 'ar'
-              ? 'شحن مجاني في جميع أنحاء المغرب للطلبات فوق 500 درهم | الدفع عند الاستلام'
-              : locale === 'en'
-              ? 'Free Shipping across Morocco on orders over 500 DH · Cash on Delivery available'
-              : 'Livraison Gratuite partout au Maroc dès 500 DH · Paiement à la Livraison (COD)'}
+            {t('announcement')}
           </p>
         </div>
 
@@ -71,7 +65,7 @@ export default function Header() {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 -ml-1 rounded-lg text-[#9A9590] hover:text-[#E8C96A] hover:bg-[#161616] transition-all"
-              aria-label="Toggle menu"
+              aria-label={t('toggleMenu')}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -90,12 +84,12 @@ export default function Header() {
             {/* Right: Cart */}
             <Link
               href="/cart"
+              aria-label={t('cartItems', { count: totalItems })}
               className="relative p-2 rounded-lg bg-[rgba(201,168,76,0.08)] border border-[rgba(201,168,76,0.2)] hover:bg-[rgba(201,168,76,0.15)] hover:border-[rgba(201,168,76,0.4)] text-[#C9A84C] hover:text-[#E8C96A] transition-all"
-              id="cart-trigger-btn"
             >
               <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-[#080808]">
+                <span aria-hidden="true" className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-[#080808]">
                   {totalItems}
                 </span>
               )}
@@ -161,30 +155,16 @@ export default function Header() {
                 )}
               </div>
 
-              {/* Admin */}
-              <Link
-                href="/admin"
-                className="text-[#5A5550] hover:text-[#E8C96A] text-xs font-mono uppercase tracking-wider transition-colors px-2 py-1.5"
-                title="Admin"
-              >
-                Admin
-              </Link>
-
               {/* Cart */}
               <Link
                 href="/cart"
+                aria-label={t('cartItems', { count: totalItems })}
                 className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(201,168,76,0.10)] border border-[rgba(201,168,76,0.25)] hover:bg-[rgba(201,168,76,0.18)] hover:border-[rgba(201,168,76,0.5)] text-[#C9A84C] hover:text-[#E8C96A] transition-all cursor-pointer shadow-sm"
-                id="cart-trigger-btn"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
                 <span className="text-xs font-mono font-bold">
                   {totalItems > 0 ? `${totalItems}` : '0'}
                 </span>
-                {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-[#080808]">
-                    {totalItems}
-                  </span>
-                )}
               </Link>
             </div>
           </div>
@@ -214,6 +194,7 @@ export default function Header() {
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-2 rounded-lg text-[#5A5550] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all"
+                aria-label={t('closeMenu')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -235,7 +216,7 @@ export default function Header() {
 
             {/* Bottom: Language + Divider */}
             <div className="p-5 border-t border-[#1E1E1E] space-y-3">
-              <p className="section-label mb-2">Langue</p>
+              <p className="section-label mb-2">{t('language')}</p>
               <div className="flex gap-2">
                 {[
                   { code: 'fr', flag: '🇲🇦', label: 'FR' },

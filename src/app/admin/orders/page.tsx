@@ -1,7 +1,7 @@
 ﻿import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
-import { ShoppingBag, User, MapPin, Phone } from 'lucide-react';
+import { ShoppingBag, MapPin, Phone } from 'lucide-react';
 
 function getBadgeClass(status: string) {
   const map: Record<string, string> = {
@@ -13,6 +13,7 @@ function getBadgeClass(status: string) {
 }
 
 export default async function AdminOrders() {
+  await requireAuth();
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
     include: { items: { include: { product: true } } }
@@ -23,8 +24,43 @@ export default async function AdminOrders() {
     await requireAuth();
     const id = formData.get('id') as string;
     const status = formData.get('status') as "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
-    await prisma.order.update({ where: { id }, data: { status } });
+    const transitions: Record<string, string[]> = {
+      PENDING: ['CONFIRMED', 'CANCELLED'],
+      CONFIRMED: ['SHIPPED', 'CANCELLED'],
+      SHIPPED: ['DELIVERED'],
+      DELIVERED: [],
+      CANCELLED: [],
+    };
+
+    await prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
+      if (order.status === status) return;
+      if (!transitions[order.status]?.includes(status)) throw new Error(`Invalid transition from ${order.status} to ${status}.`);
+
+      const updated = await tx.order.updateMany({
+        where: {
+          id,
+          status: order.status,
+          ...(status === 'CANCELLED' && !order.stockRestocked ? { stockRestocked: false } : {}),
+        },
+        data: {
+          status,
+          paymentStatus: status === 'DELIVERED' ? 'PAID' : 'UNPAID',
+          deliveredAt: status === 'DELIVERED' ? new Date() : null,
+          cancelledAt: status === 'CANCELLED' ? new Date() : null,
+          stockRestocked: status === 'CANCELLED' ? true : order.stockRestocked,
+        },
+      });
+      if (updated.count !== 1) throw new Error('This order changed in another session. Refresh and try again.');
+
+      if (status === 'CANCELLED' && !order.stockRestocked) {
+        for (const item of order.items) {
+          await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+        }
+      }
+    });
     revalidatePath('/admin/orders');
+    revalidatePath('/admin');
   }
 
   return (
@@ -101,7 +137,13 @@ export default async function AdminOrders() {
                           className="admin-input appearance-none text-[10px] py-1.5 pl-2.5 pr-7 w-auto cursor-pointer"
                           style={{ minWidth: 120 }}
                         >
-                          {['PENDING','CONFIRMED','SHIPPED','DELIVERED','CANCELLED'].map(s => (
+                          {({
+                            PENDING: ['PENDING','CONFIRMED','CANCELLED'],
+                            CONFIRMED: ['CONFIRMED','SHIPPED','CANCELLED'],
+                            SHIPPED: ['SHIPPED','DELIVERED'],
+                            DELIVERED: ['DELIVERED'],
+                            CANCELLED: ['CANCELLED'],
+                          } as Record<string, string[]>)[order.status].map(s => (
                             <option key={s} value={s} style={{ background: 'var(--black-raised)' }}>{s}</option>
                           ))}
                         </select>

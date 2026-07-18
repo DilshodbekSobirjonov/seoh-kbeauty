@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import MediaUploadField from '@/components/admin/MediaUploadField';
+import { slugify } from '@/lib/slug';
 interface Category {
   id: string;
   name: string;
@@ -13,32 +15,49 @@ interface Brand {
   name: string;
 }
 
-export default function ProductForm({ categories, brands, createProductAction }: { categories: Category[], brands: Brand[], createProductAction: (formData: FormData) => Promise<void> }) {
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
+interface ProductData {
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  stock: number;
+  skinConcern: string | null;
+  categoryId: string;
+  brandId: string | null;
+  images: string[];
+  isActive: boolean;
+}
+
+export default function ProductForm({ categories, brands, saveProductAction, product }: { categories: Category[], brands: Brand[], saveProductAction: (formData: FormData) => Promise<{ success: boolean; error?: string }>, product?: ProductData }) {
+  const [name, setName] = useState(product?.name ?? '');
+  const [slug, setSlug] = useState(product?.slug ?? '');
   const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   // Helper to generate URL-friendly slug
   const handleNameChange = (val: string) => {
     setName(val);
-    const generatedSlug = val
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-    setSlug(generatedSlug);
+    setSlug(slugify(val));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
     setIsPending(true);
     const formData = new FormData(e.currentTarget);
     try {
-      await createProductAction(formData);
-      router.push('/admin/products');
-      router.refresh();
+      const result = await saveProductAction(formData);
+      if (result.success) {
+        router.push('/admin/products');
+        router.refresh();
+      } else {
+        setError(result.error || 'Unable to save the product.');
+        setIsPending(false);
+      }
     } catch (err) {
       console.error(err);
+      setError('Unable to save the product.');
       setIsPending(false);
     }
   };
@@ -50,14 +69,16 @@ export default function ProductForm({ categories, brands, createProductAction }:
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-semibold text-zinc-100">Add Product</h1>
-          <p className="text-xs text-zinc-500 font-sans">Create a new item in your store catalog.</p>
+          <h1 className="text-xl font-semibold text-zinc-100">{product ? 'Edit Product' : 'Add Product'}</h1>
+          <p className="text-xs text-zinc-500 font-sans">{product ? 'Update this catalog item.' : 'Create a new item in your store catalog.'}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-zinc-950 border border-zinc-900 rounded-lg p-6 space-y-6 shadow-sm">
         {/* Hidden slug input */}
         <input type="hidden" name="slug" value={slug} />
+
+        {error && <p role="alert" className="rounded-lg border border-red-900/50 bg-red-950/30 p-3 text-xs text-red-400">{error}</p>}
 
         {/* Row 1: Name */}
         <div className="space-y-1.5">
@@ -79,6 +100,7 @@ export default function ProductForm({ categories, brands, createProductAction }:
           <textarea
             required
             name="description"
+            defaultValue={product?.description}
             placeholder="Describe the product benefits, active ingredients, and usage instructions..."
             className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors h-28 resize-none"
           />
@@ -93,6 +115,8 @@ export default function ProductForm({ categories, brands, createProductAction }:
               name="price"
               type="number"
               step="0.01"
+              min="0.01"
+              defaultValue={product?.price}
               placeholder="0.00"
               className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
             />
@@ -103,6 +127,9 @@ export default function ProductForm({ categories, brands, createProductAction }:
               required
               name="stock"
               type="number"
+              min="0"
+              step="1"
+              defaultValue={product?.stock}
               placeholder="100"
               className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
             />
@@ -112,6 +139,7 @@ export default function ProductForm({ categories, brands, createProductAction }:
             <select
               required
               name="categoryId"
+              defaultValue={product?.categoryId ?? ''}
               className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
             >
               <option value="">Select a category</option>
@@ -128,6 +156,7 @@ export default function ProductForm({ categories, brands, createProductAction }:
             <label className="text-xs font-medium text-zinc-400">Brand</label>
             <select
               name="brandId"
+              defaultValue={product?.brandId ?? ''}
               className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
             >
               <option value="">None / Select a brand</option>
@@ -141,6 +170,7 @@ export default function ProductForm({ categories, brands, createProductAction }:
             <label className="text-xs font-medium text-zinc-400">Skin Concern</label>
             <select
               name="skinConcern"
+              defaultValue={product?.skinConcern ?? ''}
               className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors appearance-none"
             >
               <option value="">None / Select</option>
@@ -153,16 +183,22 @@ export default function ProductForm({ categories, brands, createProductAction }:
           </div>
         </div>
 
-        {/* Row 5: Image URL */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-zinc-400">Image URL</label>
-          <input
-            name="imageUrl"
-            type="url"
-            placeholder="https://images.unsplash.com/..."
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700 transition-colors"
-          />
-        </div>
+        <MediaUploadField
+          name="imageUrls"
+          purpose="product"
+          label="Product images"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          multiple
+          maxFiles={6}
+          required
+          initialUrls={product?.images}
+          help="Upload 1–6 JPG, PNG, WebP, or AVIF files. Square images work best."
+        />
+
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <input name="isActive" type="checkbox" defaultChecked={product?.isActive ?? true} className="h-4 w-4 accent-[#C9A84C]" />
+          Visible in the storefront
+        </label>
 
         {/* Submit Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-zinc-900">
@@ -183,7 +219,7 @@ export default function ProductForm({ categories, brands, createProductAction }:
                 Saving...
               </>
             ) : (
-              'Save Product'
+              product ? 'Save Changes' : 'Save Product'
             )}
           </button>
         </div>
