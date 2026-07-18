@@ -21,7 +21,7 @@ Audit date: 2026-07-18
 - Added valid order-state transitions, automatic COD payment status, and stock restoration on cancellation.
 - Corrected dashboard revenue and pending-order metrics to use all authoritative records.
 - Added English FAQ fields instead of showing French answers to English visitors.
-- Added a database-aware health check, standalone build, pre-deploy migrations, secure response headers, and Railway restart policy.
+- Added a database-aware health check, a standard Next.js Node server build compatible with Railway Railpack, pre-deploy migrations, secure response headers, and Railway restart policy.
 - Removed global text-selection blocking and added reduced-motion support.
 - Localized previously hard-coded storefront copy in French, English, and Arabic, fixed locale-preserving links, and added accessible form labels and control names.
 - Replaced decorative product thumbnails with a keyboard-accessible image gallery and removed duplicate add-to-cart controls.

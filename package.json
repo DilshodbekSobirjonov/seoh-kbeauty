@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check": "npm run lint && npm run build",
+    "smoke": "node scripts/smoke-test.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:deploy": "node scripts/deploy-migrations.mjs",
     "db:seed": "prisma db seed",
@@ -49,7 +50,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "overrides": {
     "@hono/node-server": "1.19.14",

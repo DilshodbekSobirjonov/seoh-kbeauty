@@ -29,7 +29,9 @@ function uploadToSignedUrl(url: string, file: File, onProgress: (progress: numbe
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', file.type);
     xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+      // Sending every byte is not the same as R2 accepting the request. Reserve
+      // 100% for the verified media record created after the PUT succeeds.
+      if (event.lengthComputable) onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
@@ -85,29 +87,36 @@ export default function MediaUploadField({
     const temporaryId = crypto.randomUUID();
     setItems((current) => [...current, { id: temporaryId, name: file.name, url: '', progress: 0 }]);
 
-    const presignResponse = await fetch('/api/admin/media/presign', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, contentType: file.type, size: file.size, purpose }),
-    });
-    const presign = await presignResponse.json();
-    if (!presignResponse.ok) throw new Error(presign.error || 'Unable to prepare the upload.');
+    try {
+      const presignResponse = await fetch('/api/admin/media/presign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, contentType: file.type, size: file.size, purpose }),
+      });
+      const presign = await presignResponse.json();
+      if (!presignResponse.ok) throw new Error(presign.error || 'Unable to prepare the upload.');
 
-    await uploadToSignedUrl(presign.uploadUrl, file, (progress) => {
-      setItems((current) => current.map((item) => item.id === temporaryId ? { ...item, progress } : item));
-    });
+      await uploadToSignedUrl(presign.uploadUrl, file, (progress) => {
+        setItems((current) => current.map((item) => item.id === temporaryId ? { ...item, progress } : item));
+      });
 
-    const completeResponse = await fetch('/api/admin/media/complete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: presign.token }),
-    });
-    const completed = await completeResponse.json();
-    if (!completeResponse.ok) throw new Error(completed.error || 'Unable to verify the uploaded file.');
+      const completeResponse = await fetch('/api/admin/media/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: presign.token }),
+      });
+      const completed = await completeResponse.json();
+      if (!completeResponse.ok) throw new Error(completed.error || 'Unable to verify the uploaded file.');
 
-    setItems((current) => current.map((item) => item.id === temporaryId
-      ? { ...item, id: completed.id, url: completed.url, progress: 100 }
-      : item));
+      setItems((current) => current.map((item) => item.id === temporaryId
+        ? { ...item, id: completed.id, url: completed.url, progress: 100 }
+        : item));
+    } catch (error) {
+      // A failed request can still report that all bytes were sent. Never leave
+      // that temporary item looking complete or include it in form validation.
+      setItems((current) => current.filter((item) => item.id !== temporaryId));
+      throw error;
+    }
   }
 
   async function handleFiles(fileList: FileList | null) {
@@ -125,7 +134,6 @@ export default function MediaUploadField({
       try {
         await uploadFile(file);
       } catch (uploadError) {
-        setItems((current) => current.filter((item) => item.url || item.progress === 100));
         setError(uploadError instanceof Error ? uploadError.message : 'Upload failed.');
         break;
       }

@@ -87,7 +87,9 @@ export function getStorageClient() {
     storageClient = new S3Client({
       endpoint: config.endpoint,
       region: config.region,
-      forcePathStyle: process.env.AWS_S3_URL_STYLE === 'path',
+      // R2's documented S3 endpoint is path-style: /<bucket>/<key>.
+      // Keep virtual-hosted style as an explicit opt-in for other S3 providers.
+      forcePathStyle: process.env.AWS_S3_URL_STYLE !== 'virtual',
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,

@@ -2,61 +2,76 @@ import { revalidatePath } from 'next/cache';
 import { Eye, EyeOff, MessageSquare, Pencil, Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned, validateMediaReferences } from '@/lib/media';
+import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } from '@/lib/media';
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
 
 export default async function AdminTestimonials() {
   await requireAuth();
   const testimonials = await prisma.testimonial.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'desc' }] });
 
-  async function createReview(formData: FormData) {
+  async function createReview(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
-    await requireAuth();
-    const screenshotUrl = String(formData.get('screenshotUrl') || '');
-    await validateMediaReferences([screenshotUrl], { kind: 'IMAGE', label: 'the review screenshot' });
-    const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
-    await prisma.testimonial.create({
-      data: {
-        name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
-        quote: String(formData.get('quote') || '').trim().slice(0, 1000),
-        photoOrVideoUrl: screenshotUrl,
-        rating,
-        order: testimonials.length,
-        isActive: true,
-      },
-    });
-    revalidatePath('/admin/testimonials');
-    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    try {
+      await requireAuth();
+      const screenshotUrl = String(formData.get('screenshotUrl') || '');
+      await validateMediaReferences([screenshotUrl], { kind: 'IMAGE', label: 'the review screenshot' });
+      const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
+      await prisma.testimonial.create({
+        data: {
+          name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
+          quote: String(formData.get('quote') || '').trim().slice(0, 1000),
+          photoOrVideoUrl: screenshotUrl,
+          rating,
+          order: testimonials.length,
+          isActive: true,
+        },
+      });
+      revalidatePath('/admin/testimonials');
+      revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+      return { success: true };
+    } catch (error) {
+      if (error instanceof MediaReferenceError) return { error: error.message };
+      console.error('Create review failed:', error);
+      return { error: 'Unable to publish the review. Please try again.' };
+    }
   }
 
-  async function updateReview(id: string, formData: FormData) {
+  async function updateReview(id: string, _state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
-    await requireAuth();
-    const current = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
-    const screenshotUrl = String(formData.get('screenshotUrl') || '');
-    await validateMediaReferences([screenshotUrl], {
-      kind: 'IMAGE',
-      legacyUrls: [current.photoOrVideoUrl],
-      label: 'the review screenshot',
-    });
-    const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
+    try {
+      await requireAuth();
+      const current = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
+      const screenshotUrl = String(formData.get('screenshotUrl') || '');
+      await validateMediaReferences([screenshotUrl], {
+        kind: 'IMAGE',
+        legacyUrls: [current.photoOrVideoUrl],
+        label: 'the review screenshot',
+      });
+      const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
 
-    await prisma.testimonial.update({
-      where: { id },
-      data: {
-        name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
-        quote: String(formData.get('quote') || '').trim().slice(0, 1000),
-        photoOrVideoUrl: screenshotUrl,
-        rating,
-      },
-    });
+      await prisma.testimonial.update({
+        where: { id },
+        data: {
+          name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
+          quote: String(formData.get('quote') || '').trim().slice(0, 1000),
+          photoOrVideoUrl: screenshotUrl,
+          rating,
+        },
+      });
 
-    if (current.photoOrVideoUrl !== screenshotUrl) {
-      await deleteMediaIfOrphaned(current.photoOrVideoUrl);
+      if (current.photoOrVideoUrl !== screenshotUrl) {
+        await deleteMediaIfOrphaned(current.photoOrVideoUrl);
+      }
+      revalidatePath('/admin/testimonials');
+      revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+      return { success: true };
+    } catch (error) {
+      if (error instanceof MediaReferenceError) return { error: error.message };
+      console.error('Update review failed:', error);
+      return { error: 'Unable to save the review. Please try again.' };
     }
-    revalidatePath('/admin/testimonials');
-    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
   }
 
   async function toggleReview(id: string) {
@@ -86,7 +101,7 @@ export default async function AdminTestimonials() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
-          <form action={createReview} className="sticky top-24 space-y-5 rounded-xl border border-zinc-900 bg-zinc-950 p-6">
+          <AdminActionForm action={createReview} className="sticky top-24 space-y-5 rounded-xl border border-zinc-900 bg-zinc-950 p-6">
             <div>
               <h2 className="text-sm font-semibold text-zinc-100">Add review screenshot</h2>
               <p className="mt-1 text-xs text-zinc-500">Crop or redact personal details before uploading when needed.</p>
@@ -107,7 +122,7 @@ export default async function AdminTestimonials() {
               </select>
             </div>
             <button className="admin-btn-primary w-full justify-center">Publish review</button>
-          </form>
+          </AdminActionForm>
         </div>
 
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
@@ -129,7 +144,7 @@ export default async function AdminTestimonials() {
                     <Pencil className="h-3.5 w-3.5 text-[#C9A84C]" />
                     Edit card and replace picture
                   </summary>
-                  <form action={updateReview.bind(null, review.id)} className="mt-4 space-y-4 border-t border-zinc-900 pt-4">
+                  <AdminActionForm action={updateReview.bind(null, review.id)} className="mt-4 space-y-4 border-t border-zinc-900 pt-4">
                     <MediaUploadField
                       name="screenshotUrl"
                       purpose="review"
@@ -154,7 +169,7 @@ export default async function AdminTestimonials() {
                       </select>
                     </div>
                     <button className="admin-btn-primary w-full justify-center">Save changes</button>
-                  </form>
+                  </AdminActionForm>
                 </details>
 
                 <div className="flex justify-end gap-2 border-t border-zinc-900 pt-3">
