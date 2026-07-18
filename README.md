@@ -45,7 +45,7 @@ Recovery codes are single-use, expire after 10 minutes, have attempt limits, are
 1. Attach a Railway PostgreSQL service and set `DATABASE_URL` using its reference variable.
 2. Add all production variables listed in `.env.example`.
 3. Configure the R2 CORS production origin before testing uploads.
-4. Deploy. `railway.json` builds the standalone Next.js server, runs `prisma migrate deploy` before release, starts on Railway's injected `PORT`, and checks `/api/health`.
+4. Deploy. `railway.json` builds the standalone Next.js server, runs the guarded `db:deploy` migration workflow before release, starts on Railway's injected `PORT`, and checks `/api/health`. The migration workflow verifies and baselines the exact legacy `db push` schema once; empty and already-migrated databases use normal Prisma migrations.
 5. Run `npm run db:seed` once if the production database has no admin. The production seed does not create or overwrite product inventory unless the demo flag is explicitly enabled.
 
 Use separate Railway environments and databases for staging and production. Enable PostgreSQL backups and alerting before accepting real orders.

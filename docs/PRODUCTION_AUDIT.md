@@ -27,6 +27,7 @@ Audit date: 2026-07-18
 - Replaced decorative product thumbnails with a keyboard-accessible image gallery and removed duplicate add-to-cart controls.
 - Prevented a signed but database-invalid or session-revoked admin token from rendering protected admin content.
 - Made production seeding non-destructive: existing admin credentials, settings, FAQs, brands, categories, and inventory are preserved, and demo inventory is opt-in only.
+- Added a guarded Railway migration bootstrap that fingerprints the exact legacy `db push` schema before baselining it, refuses unknown non-empty schemas, and otherwise uses normal Prisma migration deployment.
 
 ## Production storefront UX research applied
 
