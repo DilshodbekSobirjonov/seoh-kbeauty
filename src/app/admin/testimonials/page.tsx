@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { Eye, EyeOff, MessageSquare, Star } from 'lucide-react';
+import { Eye, EyeOff, MessageSquare, Pencil, Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { deleteMediaIfOrphaned } from '@/lib/media';
@@ -27,6 +27,33 @@ export default async function AdminTestimonials() {
       },
     });
     revalidatePath('/admin/testimonials');
+    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
+  }
+
+  async function updateReview(id: string, formData: FormData) {
+    'use server';
+    await requireAuth();
+    const current = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
+    const screenshotUrl = String(formData.get('screenshotUrl') || '');
+    if (!screenshotUrl.startsWith('/api/media/')) throw new Error('Upload a review screenshot first.');
+    const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
+
+    await prisma.testimonial.update({
+      where: { id },
+      data: {
+        name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
+        quote: String(formData.get('quote') || '').trim().slice(0, 1000),
+        photoOrVideoUrl: screenshotUrl,
+        rating,
+      },
+    });
+
+    if (current.photoOrVideoUrl !== screenshotUrl) {
+      await deleteMediaIfOrphaned(current.photoOrVideoUrl);
+    }
+    revalidatePath('/admin/testimonials');
+    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
     revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
@@ -37,6 +64,7 @@ export default async function AdminTestimonials() {
     await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   async function deleteReview(id: string) {
@@ -46,6 +74,7 @@ export default async function AdminTestimonials() {
     await deleteMediaIfOrphaned(review.photoOrVideoUrl);
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   return (
@@ -94,6 +123,40 @@ export default async function AdminTestimonials() {
                 </div>
                 <div className="flex gap-0.5 text-[#C9A84C]">{Array.from({ length: review.rating }, (_, index) => <Star key={index} className="h-3 w-3 fill-current" />)}</div>
                 {review.quote && <p className="line-clamp-3 text-xs leading-relaxed text-zinc-500">{review.quote}</p>}
+
+                <details className="rounded-lg border border-zinc-900 bg-black/30 p-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-zinc-300">
+                    <Pencil className="h-3.5 w-3.5 text-[#C9A84C]" />
+                    Edit card and replace picture
+                  </summary>
+                  <form action={updateReview.bind(null, review.id)} className="mt-4 space-y-4 border-t border-zinc-900 pt-4">
+                    <MediaUploadField
+                      name="screenshotUrl"
+                      purpose="review"
+                      label="Review picture"
+                      accept="image/jpeg,image/png,image/webp"
+                      initialUrls={[review.photoOrVideoUrl]}
+                      required
+                      help="Upload a new image to replace the current card picture."
+                    />
+                    <div>
+                      <label className="mb-1.5 block text-xs text-zinc-400">Customer label</label>
+                      <input name="name" defaultValue={review.name} maxLength={80} className="admin-input w-full" />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs text-zinc-400">Accessible description</label>
+                      <textarea name="quote" defaultValue={review.quote} maxLength={1000} className="admin-input h-20 w-full resize-none" />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs text-zinc-400">Rating</label>
+                      <select name="rating" defaultValue={review.rating} className="admin-input w-full">
+                        {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}
+                      </select>
+                    </div>
+                    <button className="admin-btn-primary w-full justify-center">Save changes</button>
+                  </form>
+                </details>
+
                 <div className="flex justify-end gap-2 border-t border-zinc-900 pt-3">
                   <form action={toggleReview.bind(null, review.id)}>
                     <button className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={review.isActive ? 'Hide review' : 'Show review'}>

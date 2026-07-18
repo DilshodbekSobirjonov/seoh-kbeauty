@@ -1,4 +1,3 @@
-import { Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getTranslations } from 'next-intl/server';
 
@@ -20,13 +19,8 @@ export default async function ReviewsPage({ params }: { params: Promise<{ locale
         {reviews.length ? (
           <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
             {reviews.map((review) => (
-              <article key={review.id} className="review-card mb-5 break-inside-avoid overflow-hidden rounded-2xl border border-[#1E1E1E] bg-[#111] p-3">
-                <img src={review.photoOrVideoUrl} alt={review.quote || t('reviewAlt', { name: review.name })} className="h-auto w-full rounded-xl bg-black object-contain" />
-                <div className="p-3 pb-2 text-center">
-                  <div className="mb-2 flex justify-center gap-1 text-[#E8C96A]">{Array.from({ length: review.rating }, (_, index) => <Star key={index} className="h-3.5 w-3.5 fill-current" />)}</div>
-                  <p className="text-sm font-semibold text-[#C9A84C]">{review.name}</p>
-                  {review.quote && <p className="mt-2 text-xs italic leading-relaxed text-[#9A9590]">{review.quote}</p>}
-                </div>
+              <article key={review.id} className="group mb-5 break-inside-avoid overflow-hidden rounded-2xl border border-[#242424] bg-black p-2 shadow-[0_18px_50px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)]">
+                <img src={review.photoOrVideoUrl} alt={review.quote || t('reviewAlt', { name: review.name })} className="h-auto w-full rounded-xl bg-black object-contain transition-transform duration-500 group-hover:scale-[1.01]" />
               </article>
             ))}
           </div>

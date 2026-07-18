@@ -36,7 +36,6 @@ export default function Header() {
     { href: '/shop?category=cosmetics', label: t('cosmetics') },
     { href: '/marques',             label: t('brandsNav')  },
     { href: '/reviews',             label: t('customerReviews') },
-    { href: '/story',               label: t('ourStory')  },
     { href: '/contact',             label: t('contact')    },
   ];
 

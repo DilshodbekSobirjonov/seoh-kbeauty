@@ -5,7 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
 import {
-  ArrowRight, Heart, Volume2, VolumeX, Star,
+  ArrowRight, Volume2, VolumeX, Star,
   Package, Truck, CreditCard, Headphones, ChevronDown
 } from 'lucide-react';
 
@@ -89,20 +89,12 @@ export default function HomePageClient({ products, testimonials, productVideos, 
               {t('heroSubtitle')}
             </p>
 
-            {/* Vertically stacked, compact buttons on mobile (max-w-[280px]), left-aligned */}
-            <div className="flex flex-col gap-3.5 max-w-[280px] w-full">
+            <div className="max-w-[280px] w-full">
               <Link
                 href="/shop"
                 className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-6 rounded-[4px] flex items-center justify-between transition-all hover:translate-x-1 group shadow-[0_4px_20px_rgba(201,168,76,0.15)] w-full"
               >
                 <span>{t('heroCta')}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <Link
-                href="/story"
-                className="border border-[rgba(201,168,76,0.4)] hover:border-[#C9A84C] text-[#C9A84C] hover:bg-[rgba(201,168,76,0.05)] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-6 rounded-[4px] flex items-center justify-between transition-all hover:translate-x-1 group w-full"
-              >
-                <span>{t('ourStory')}</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
@@ -203,6 +195,40 @@ export default function HomePageClient({ products, testimonials, productVideos, 
         </div>
       </section>
 
+      {/* CLIENT REVIEWS — uploaded and managed from the admin panel */}
+      {testimonials.length > 0 && (
+        <section className="border-y border-[#1E1E1E] bg-[#0E0E0E] py-16 sm:py-24">
+          <div className="container-seoh">
+            <div className="mb-9 flex items-end justify-between gap-6 sm:mb-12">
+              <div>
+                <span className="section-label">{t('reviewsEyebrow')}</span>
+                <h2 className="mt-2 font-serif text-2xl font-bold text-[#F2EDE4] sm:text-4xl">{t('reviewsTitle')}</h2>
+                <div className="gold-divider" />
+              </div>
+              <Link href="/reviews" className="hidden items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-widest text-[#C9A84C] transition-colors hover:text-[#E8C96A] sm:flex">
+                {t('viewAllReviews')} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {testimonials.slice(0, 4).map((review) => (
+                <article key={review.id} className="group overflow-hidden rounded-2xl border border-[#242424] bg-black shadow-[0_18px_50px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)]">
+                  <div className="aspect-[4/5] w-full overflow-hidden">
+                    <img
+                      src={review.photoOrVideoUrl}
+                      alt={review.quote || t('reviewAlt', { name: review.name })}
+                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+            <Link href="/reviews" className="mt-7 flex items-center justify-center gap-1.5 text-xs font-mono font-bold uppercase tracking-widest text-[#C9A84C] sm:hidden">
+              {t('viewAllReviews')} <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* UGC VIDEOS */}
       {productVideos.length > 0 && (
         <section className="py-16 sm:py-24" style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)' }}>
@@ -246,79 +272,6 @@ export default function HomePageClient({ products, testimonials, productVideos, 
           </div>
         </section>
       )}
-
-      {/* TESTIMONIALS */}
-      {testimonials.length > 0 && (
-        <section className="py-16 sm:py-24" style={{ borderTop: '1px solid var(--black-border)' }}>
-          <div className="container-seoh">
-            <div className="text-center mb-10">
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#F2EDE4]">{t('reviewsTitle')}</h2>
-              <div className="gold-divider mx-auto mt-4" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              {testimonials.slice(0, 4).map((test) => (
-                <div key={test.id} className="review-card bg-[#161616] rounded-2xl p-4 flex flex-col h-full border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] hover:shadow-lg transition-all duration-300">
-                  <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-black mb-4 border border-[#1E1E1E]">
-                    <img src={test.photoOrVideoUrl} alt={test.quote || t('reviewAlt', { name: test.name })} className="w-full h-full object-contain" />
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center justify-center gap-1 mb-2">
-                      {Array.from({ length: test.rating }, (_, index) => <Star key={index} className="w-3.5 h-3.5 text-[#E8C96A] fill-current" />)}
-                    </div>
-                    <h4 className="text-center font-serif font-bold text-[#C9A84C] text-sm mb-3">{test.name}</h4>
-                    <div className="flex-1">
-                      {test.quote && <p className="text-[#9A9590] text-xs leading-relaxed font-serif text-center italic">{test.quote}</p>}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-center mt-10">
-              <Link href="/reviews" className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-8 rounded-[4px] transition-all hover:translate-y-[-2px] shadow-[0_4px_20px_rgba(201,168,76,0.15)]">
-                {t('viewAllReviews')}
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* STORY BANNER */}
-      <section style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)' }} className="py-16 sm:py-24 overflow-hidden">
-        <div className="container-seoh">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <span className="section-label">{t('twoCultures')}</span>
-              <h2 className="font-serif text-2xl sm:text-4xl font-bold text-[#F2EDE4] leading-tight">{t('storySubtitle')}</h2>
-              <div className="gold-divider" />
-              <p className="text-base text-[#9A9590] font-serif leading-relaxed">{t('storyText1')}</p>
-              <p className="text-sm text-[#5A5550] font-serif leading-relaxed">{t('storyText2')}</p>
-              <div className="flex items-center gap-8 pt-5 border-t border-[#1E1E1E]">
-                {[{ name: 'Bououmi Hajar', role: t('coFounderFemale') }, { name: 'Rifad Oussama', role: t('coFounderMale') }].map(({ name, role }, i) => (
-                  <div key={name} className="flex items-center gap-4">
-                    {i > 0 && <div className="h-10 w-px bg-[#1E1E1E]" />}
-                    <div>
-                      <h4 className="text-sm font-serif font-bold text-[#F2EDE4]">{name}</h4>
-                      <p className="text-[9px] font-mono text-[#C9A84C] tracking-wider uppercase font-bold mt-0.5">{role}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="lg:col-span-5 relative">
-              <div className="absolute -inset-3 bg-gradient-to-tr from-[#C9A84C]/15 to-[#E8C96A]/10 rounded-3xl blur-2xl" />
-              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[rgba(201,168,76,0.25)] shadow-2xl">
-                <img src="/images/seoul-casablanca-hero.jpg" alt={t('seoulMorocco')} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-5">
-                  <div className="flex items-center gap-2">
-                    <Heart className="h-3.5 w-3.5 text-red-500 fill-red-500" />
-                    <span className="text-[9px] font-mono font-bold tracking-widest uppercase text-white">{t('seoulMorocco')}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* FAQ ACCORDION */}
       <section style={{ borderTop: '1px solid var(--black-border)' }} className="py-16 sm:py-24">
