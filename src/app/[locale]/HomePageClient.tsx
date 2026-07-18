@@ -267,8 +267,8 @@ export default function HomePageClient({ products, testimonials, productVideos, 
               ))}
             </div>
             <div className="flex justify-center mt-10">
-              <Link href="/reviews" className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-8 rounded-[4px] transition-all hover:translate-y-[-2px] shadow-[0_4px_20px_rgba(201,168,76,0.15)]">
-                Voir tous les avis
+              <Link href="/shop" className="bg-[#C9A84C] hover:bg-[#E8C96A] text-[#080808] font-mono text-[10px] font-bold tracking-[0.18em] uppercase py-4 px-8 rounded-[4px] transition-all hover:translate-y-[-2px] shadow-[0_4px_20px_rgba(201,168,76,0.15)]">
+                Découvrir nos produits
               </Link>
             </div>
           </div>
