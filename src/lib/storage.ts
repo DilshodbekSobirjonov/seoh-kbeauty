@@ -52,11 +52,31 @@ function getStorageConfig() {
     endpoint = parsed.toString().replace(/\/$/, '');
   }
 
-  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket) {
-    throw new Error('Cloudflare R2 credentials are not configured.');
+  const missingVariables = [
+    !endpoint && 'R2_ENDPOINT (or R2_ACCOUNT_ID)',
+    !bucket && 'R2_BUCKET_NAME',
+    !accessKeyId && 'R2_ACCESS_KEY_ID',
+    !secretAccessKey && 'R2_SECRET_ACCESS_KEY',
+  ].filter((variable): variable is string => Boolean(variable));
+
+  if (missingVariables.length) {
+    throw new StorageConfigurationError(missingVariables);
   }
 
-  return { endpoint, accessKeyId, secretAccessKey, bucket, region };
+  return {
+    endpoint: endpoint!,
+    accessKeyId: accessKeyId!,
+    secretAccessKey: secretAccessKey!,
+    bucket: bucket!,
+    region,
+  };
+}
+
+export class StorageConfigurationError extends Error {
+  constructor(public readonly missingVariables: string[]) {
+    super(`Cloudflare R2 is missing: ${missingVariables.join(', ')}.`);
+    this.name = 'StorageConfigurationError';
+  }
 }
 
 let storageClient: S3Client | undefined;

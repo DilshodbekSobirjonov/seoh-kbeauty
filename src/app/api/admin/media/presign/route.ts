@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
-import { createUploadGrant, uploadPurposes } from '@/lib/storage';
+import { createUploadGrant, StorageConfigurationError, uploadPurposes } from '@/lib/storage';
 
 const requestSchema = z.object({
   filename: z.string().trim().min(1).max(255),
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return Response.json(grant);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to prepare upload.';
-    const status = message === 'Unauthorized' ? 401 : 400;
+    const status = message === 'Unauthorized' ? 401 : error instanceof StorageConfigurationError ? 503 : 400;
     return Response.json({ error: message }, { status });
   }
 }
