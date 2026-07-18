@@ -24,8 +24,11 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [videoWithSound, setVideoWithSound] = useState<string | null>(null);
+  const [visibleReviewCount, setVisibleReviewCount] = useState(8);
 
   const featuredProducts = products.slice(0, 4);
+  const visibleReviews = testimonials.slice(0, visibleReviewCount);
+  const hasMoreReviews = visibleReviewCount < testimonials.length;
 
   const getTrustItems = () => [
     { icon: Package, label: t('trustAuthentic'), sub: t('trustFromKorea') },
@@ -197,34 +200,51 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
       {/* CLIENT REVIEWS — uploaded and managed from the admin panel */}
       {testimonials.length > 0 && (
-        <section className="border-y border-[#1E1E1E] bg-[#0E0E0E] py-16 sm:py-24">
+        <section className="border-y border-[#eadfd9] bg-[#fbf8f6] py-16 text-[#17120f] sm:py-24">
           <div className="container-seoh">
-            <div className="mb-9 flex items-end justify-between gap-6 sm:mb-12">
-              <div>
-                <span className="section-label">{t('reviewsEyebrow')}</span>
-                <h2 className="mt-2 font-serif text-2xl font-bold text-[#F2EDE4] sm:text-4xl">{t('reviewsTitle')}</h2>
-                <div className="gold-divider" />
-              </div>
-              <Link href="/reviews" className="hidden items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-widest text-[#C9A84C] transition-colors hover:text-[#E8C96A] sm:flex">
-                {t('viewAllReviews')} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+            <div className="mb-9 text-center sm:mb-12">
+              <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#9f355f]">{t('reviewsEyebrow')}</span>
+              <h2 className="mt-2 font-serif text-2xl font-bold text-[#17120f] sm:text-4xl">{t('reviewsTitle')}</h2>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {testimonials.slice(0, 4).map((review) => (
-                <article key={review.id} className="group overflow-hidden rounded-2xl border border-[#242424] bg-black shadow-[0_18px_50px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)]">
-                  <div className="aspect-[4/5] w-full overflow-hidden">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+              {visibleReviews.map((review) => (
+                <article key={review.id} className="group overflow-hidden rounded-2xl border border-[#ecdfe2] bg-[#f8eef1] p-3 shadow-[0_8px_24px_rgba(87,52,61,0.08)] transition duration-300 hover:-translate-y-1 hover:border-[#d5a8b8] hover:shadow-[0_14px_36px_rgba(87,52,61,0.13)]">
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-white">
                     <img
                       src={review.photoOrVideoUrl}
                       alt={review.quote || t('reviewAlt', { name: review.name })}
-                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
+                  </div>
+                  <div className="px-1 pb-2 pt-4 text-center">
+                    <div className="mb-2 flex items-center justify-center gap-0.5" aria-label={`${review.rating} / 5`}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          aria-hidden="true"
+                          className={`h-3.5 w-3.5 ${star <= review.rating ? 'fill-[#bf3d6c] text-[#bf3d6c]' : 'fill-transparent text-[#d9b9c4]'}`}
+                        />
+                      ))}
+                    </div>
+                    <h3 className="text-xs font-semibold text-[#b23563]">{review.name}</h3>
+                    {review.quote && (
+                      <p className="mt-3 line-clamp-4 text-left text-xs leading-relaxed text-[#3b3032]">{review.quote}</p>
+                    )}
                   </div>
                 </article>
               ))}
             </div>
-            <Link href="/reviews" className="mt-7 flex items-center justify-center gap-1.5 text-xs font-mono font-bold uppercase tracking-widest text-[#C9A84C] sm:hidden">
-              {t('viewAllReviews')} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {hasMoreReviews && (
+              <div className="mt-9 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleReviewCount((count) => Math.min(count + 8, testimonials.length))}
+                  className="rounded-full border border-[#bf3d6c] px-6 py-2.5 text-xs font-bold text-[#a82f5b] transition-colors hover:bg-[#bf3d6c] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bf3d6c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf8f6]"
+                >
+                  {t('viewMoreReviews')}
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}

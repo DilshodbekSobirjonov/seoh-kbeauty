@@ -28,7 +28,6 @@ export default async function AdminTestimonials() {
     });
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   async function updateReview(id: string, formData: FormData) {
@@ -54,7 +53,6 @@ export default async function AdminTestimonials() {
     }
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   async function toggleReview(id: string) {
@@ -64,7 +62,6 @@ export default async function AdminTestimonials() {
     await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   async function deleteReview(id: string) {
@@ -74,7 +71,6 @@ export default async function AdminTestimonials() {
     await deleteMediaIfOrphaned(review.photoOrVideoUrl);
     revalidatePath('/admin/testimonials');
     revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-    revalidatePath('/fr/reviews'); revalidatePath('/en/reviews'); revalidatePath('/ar/reviews');
   }
 
   return (

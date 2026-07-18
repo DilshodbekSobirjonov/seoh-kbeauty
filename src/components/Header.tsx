@@ -35,7 +35,6 @@ export default function Header() {
     { href: '/shop?category=skincare',  label: t('skincare')  },
     { href: '/shop?category=cosmetics', label: t('cosmetics') },
     { href: '/marques',             label: t('brandsNav')  },
-    { href: '/reviews',             label: t('customerReviews') },
     { href: '/contact',             label: t('contact')    },
   ];
 
