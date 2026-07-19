@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
 import { VIDEOS_PER_PAGE } from '@/lib/videos';
+import { REVIEWS_PER_PAGE } from '@/lib/reviews';
 import {
   ArrowRight, Volume2, VolumeX, Star,
   Package, Truck, CreditCard, Headphones, ChevronDown
@@ -14,8 +15,6 @@ interface Product { id: string; name: string; price: number; images: string[]; s
 interface Testimonial { id: string; name: string; quote: string; photoOrVideoUrl: string; rating: number }
 interface BeautyVideo { id: string; videoUrl: string }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
-
-const REVIEWS_PER_PAGE = 12;
 
 function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; muted: boolean; className: string; ariaLabel: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);

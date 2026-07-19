@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nextLeadingReviewOrder, parseReviewRating } from '../src/lib/reviews';
+import { nextLeadingReviewOrder, parseReviewRating, REVIEWS_PER_PAGE } from '../src/lib/reviews';
+
+test('the storefront reveals eight reviews at a time', () => {
+  assert.equal(REVIEWS_PER_PAGE, 8);
+});
 
 test('new reviews receive an order before every existing review', () => {
   assert.equal(nextLeadingReviewOrder(null), 0);
