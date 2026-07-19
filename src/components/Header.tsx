@@ -17,16 +17,52 @@ export default function Header({ announcement }: { announcement?: string | null 
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const mobileMenuScrollRef = useRef(0);
+  const mobileMenuRestoreScrollRef = useRef(true);
+  const mobileMenuBodyStylesRef = useRef<{ position: string; top: string; left: string; right: string; width: string } | null>(null);
+
+  const unlockMobileScroll = () => {
+    const styles = mobileMenuBodyStylesRef.current;
+    if (!styles) return;
+
+    const body = document.body;
+    body.style.position = styles.position;
+    body.style.top = styles.top;
+    body.style.left = styles.left;
+    body.style.right = styles.right;
+    body.style.width = styles.width;
+    mobileMenuBodyStylesRef.current = null;
+
+    if (mobileMenuRestoreScrollRef.current) {
+      window.scrollTo({ top: mobileMenuScrollRef.current, left: 0, behavior: 'auto' });
+    }
+    mobileMenuRestoreScrollRef.current = true;
+  };
+
   const openMobileMenu = () => {
+    const dialog = mobileMenuRef.current;
+    if (!dialog || dialog.open) return;
+
     mobileMenuScrollRef.current = window.scrollY;
-    mobileMenuRef.current?.showModal();
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        window.scrollTo({ top: mobileMenuScrollRef.current, left: 0, behavior: 'auto' });
-      });
-    });
+    const body = document.body;
+    mobileMenuBodyStylesRef.current = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+    };
+    body.style.position = 'fixed';
+    body.style.top = `-${mobileMenuScrollRef.current}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    dialog.showModal();
   };
   const closeMobileMenu = () => mobileMenuRef.current?.close();
+  const navigateFromMobileMenu = () => {
+    mobileMenuRestoreScrollRef.current = false;
+    closeMobileMenu();
+  };
 
   const selectLanguage = (lang: string) => {
     router.replace(pathname, { locale: lang });
@@ -179,6 +215,7 @@ export default function Header({ announcement }: { announcement?: string | null 
         id="mobile-navigation"
         aria-labelledby="mobile-navigation-title"
         onClick={(event) => { if (event.target === event.currentTarget) closeMobileMenu(); }}
+        onClose={unlockMobileScroll}
         className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-black/70 md:hidden"
       >
 
@@ -207,7 +244,7 @@ export default function Header({ announcement }: { announcement?: string | null 
                   key={href}
                   href={href}
                   scroll={false}
-                  onClick={closeMobileMenu}
+                  onClick={navigateFromMobileMenu}
                   className="flex items-center rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium tracking-wide text-[#9A9590] transition-colors duration-150 hover:border-[#1E1E1E] hover:bg-[#161616] hover:text-[#F2EDE4]"
                 >
                   {label}
