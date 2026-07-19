@@ -6,6 +6,8 @@ import SettingsForm from './SettingsForm';
 import OrderLimitsForm from './OrderLimitsForm';
 import PasswordChangeForm from './PasswordChangeForm';
 import SocialLinksForm from './SocialLinksForm';
+import AnnouncementForm from './AnnouncementForm';
+import { DEFAULT_ANNOUNCEMENTS } from '@/lib/announcement';
 
 function maskEmail(email: string) {
   const [local, domain] = email.split('@');
@@ -62,6 +64,11 @@ export default async function AdminSettingsPage() {
             tiktokUrl: settings.tiktokUrl,
             youtubeUrl: settings.youtubeUrl,
             whatsappUrl: settings.whatsappUrl,
+          }} />
+          <AnnouncementForm announcements={{
+            announcementEn: settings.announcementEn ?? DEFAULT_ANNOUNCEMENTS.en,
+            announcementFr: settings.announcementFr ?? DEFAULT_ANNOUNCEMENTS.fr,
+            announcementAr: settings.announcementAr ?? DEFAULT_ANNOUNCEMENTS.ar,
           }} />
         </div>
 

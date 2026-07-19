@@ -47,6 +47,9 @@ export default async function LocaleLayout({
         tiktokUrl: true,
         youtubeUrl: true,
         whatsappUrl: true,
+        announcementEn: true,
+        announcementFr: true,
+        announcementAr: true,
       },
     }),
   ]);
@@ -59,7 +62,13 @@ export default async function LocaleLayout({
             minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
             maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
           }}>
-            <Header />
+            <Header announcement={
+              locale === 'ar'
+                ? settings?.announcementAr
+                : locale === 'fr'
+                  ? settings?.announcementFr
+                  : settings?.announcementEn
+            } />
             
             <main className="flex-grow">
               {children}

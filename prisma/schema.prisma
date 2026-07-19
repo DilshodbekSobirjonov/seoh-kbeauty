@@ -164,6 +164,9 @@ model SiteSettings {
   tiktokUrl          String?
   youtubeUrl         String?
   whatsappUrl        String?
+  announcementEn     String?
+  announcementFr     String?
+  announcementAr     String?
   updatedAt          DateTime @updatedAt
 }
 

@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import ProductCard from '@/components/ProductCard';
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
+import ShopFilters, { type ShopFilterGroup } from './ShopFilters';
 
 export default async function ShopPage({
   params,
@@ -53,118 +54,38 @@ export default async function ShopPage({
     return str ? `?${str}` : '?';
   };
 
+  const filterGroups: ShopFilterGroup[] = [
+    ...(brands.length > 0 ? [{
+      key: 'brands',
+      label: t('brands'),
+      options: [
+        { label: t('all'), href: buildUrl({ brand: null }), active: !brand },
+        ...brands.map((item) => ({ label: item.name, href: buildUrl({ brand: item.slug }), active: brand === item.slug })),
+      ],
+    }] : []),
+    {
+      key: 'categories',
+      label: t('categories'),
+      options: [
+        { label: t('all'), href: buildUrl({ category: null }), active: !category },
+        ...categories.map((item) => ({ label: item.name, href: buildUrl({ category: item.slug }), active: category === item.slug })),
+      ],
+    },
+    ...(skinConcerns.length > 0 ? [{
+      key: 'concerns',
+      label: t('concerns'),
+      options: [
+        { label: t('all'), href: buildUrl({ concern: null }), active: !concern },
+        ...skinConcerns.map((item) => ({ label: item, href: buildUrl({ concern: item }), active: concern === item })),
+      ],
+    }] : []),
+  ];
+  const activeFilterCount = [brand, category, concern].filter(Boolean).length;
+
   return (
     <div className="container-seoh py-12 lg:py-20 flex flex-col md:flex-row gap-8 lg:gap-13">
       
-      {/* Filters Sidebar */}
-      <aside className="w-full md:w-60 shrink-0 space-y-8">
-        <div className="border-b border-[#1E1E1E] pb-4">
-          <h2 className="text-lg font-serif font-bold text-[#F2EDE4] tracking-tight">{t('filters')}</h2>
-        </div>
-        
-        {/* Brands Filter */}
-        {brands.length > 0 && (
-          <div className="space-y-3.5">
-            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('brands')}</h3>
-            <ul className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin pr-2">
-              <li>
-                <Link
-                  href={buildUrl({ brand: null })}
-                  className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
-                    !brand
-                      ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                      : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                  }`}
-                >
-                  {t('all')}
-                </Link>
-              </li>
-              {brands.map(b => (
-                <li key={b.id}>
-                  <Link
-                    href={buildUrl({ brand: b.slug })}
-                    className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
-                      brand === b.slug
-                        ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                        : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                    }`}
-                  >
-                    {b.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Categories Filter */}
-        <div className="space-y-3.5">
-          <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('categories')}</h3>
-          <ul className="space-y-1">
-            <li>
-              <Link
-                href={buildUrl({ category: null })}
-                className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
-                  !category
-                    ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                    : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                }`}
-              >
-                {t('all')}
-              </Link>
-            </li>
-            {categories.map(cat => (
-              <li key={cat.id}>
-                <Link
-                  href={buildUrl({ category: cat.slug })}
-                  className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
-                    category === cat.slug
-                      ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                      : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                  }`}
-                >
-                  {cat.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Skin Concern Filter */}
-        {skinConcerns.length > 0 && (
-          <div className="space-y-3.5">
-            <h3 className="text-[10px] font-mono font-bold text-[#5A5550] uppercase tracking-[0.2em]">{t('concerns')}</h3>
-            <ul className="space-y-1">
-              <li>
-                <Link
-                  href={buildUrl({ concern: null })}
-                  className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border ${
-                    !concern
-                      ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                      : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                  }`}
-                >
-                  {t('all')}
-                </Link>
-              </li>
-              {skinConcerns.map(c => (
-                <li key={c}>
-                  <Link
-                    href={buildUrl({ concern: c })}
-                    className={`text-xs font-mono uppercase tracking-wider transition-all duration-200 block py-2 px-3 rounded-lg border capitalize ${
-                      concern === c
-                        ? 'bg-[rgba(201,168,76,0.1)] border-[rgba(201,168,76,0.35)] text-[#E8C96A] font-bold'
-                        : 'border-transparent text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616]'
-                    }`}
-                  >
-                    {c}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </aside>
+      <ShopFilters groups={filterGroups} activeCount={activeFilterCount} productCount={products.length} />
 
       {/* Products Grid */}
       <main className="flex-1">

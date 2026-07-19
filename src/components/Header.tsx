@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useCart } from './CartContext';
 
-export default function Header() {
+export default function Header({ announcement }: { announcement?: string | null }) {
   const t = useTranslations('Index');
   const locale = useLocale();
   const router = useRouter();
@@ -50,8 +50,8 @@ export default function Header() {
       >
         {/* Announcement Banner */}
         <div className="bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] text-[#080808] py-2 px-4 text-center overflow-hidden">
-          <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase whitespace-nowrap">
-            {t('announcement')}
+          <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase leading-relaxed">
+            {announcement || t('announcement')}
           </p>
         </div>
 

@@ -11,6 +11,7 @@ import { consumeRateLimit } from '@/lib/rate-limit';
 import { getRequestIp } from '@/lib/request';
 import { persistAdminSession } from '@/lib/session';
 import { socialLinksSchema } from '@/lib/social-links';
+import { announcementSchema } from '@/lib/announcement';
 
 const settingsSchema = z.object({
   loginEmail: z.string().trim().toLowerCase().email().max(254),
@@ -204,5 +205,36 @@ export async function updateSocialLinks(formData: FormData) {
     if (error instanceof Error && error.message === 'Unauthorized') return { success: false, message: 'Your session expired. Sign in again.' };
     console.error('Social link update failed:', error);
     return { success: false, message: 'Unable to update social links.' };
+  }
+}
+
+export async function updateAnnouncement(formData: FormData) {
+  try {
+    const admin = await requireAuth();
+    const input = announcementSchema.parse({
+      announcementEn: formData.get('announcementEn'),
+      announcementFr: formData.get('announcementFr'),
+      announcementAr: formData.get('announcementAr'),
+    });
+
+    const ip = await getRequestIp();
+    const limit = await consumeRateLimit('admin-announcement', `${admin.id}:${ip}`, 20, 30 * 60);
+    if (!limit.allowed) return { success: false, message: 'Too many announcement changes. Please wait 30 minutes.' };
+
+    await prisma.siteSettings.upsert({
+      where: { id: 'default' },
+      update: input,
+      create: { id: 'default', ...input },
+    });
+    revalidatePath('/admin/settings');
+    revalidatePath('/fr', 'layout');
+    revalidatePath('/en', 'layout');
+    revalidatePath('/ar', 'layout');
+    return { success: true, message: 'Storefront announcement updated.' };
+  } catch (error) {
+    if (error instanceof z.ZodError) return { success: false, message: error.issues[0]?.message || 'Check the announcement text.' };
+    if (error instanceof Error && error.message === 'Unauthorized') return { success: false, message: 'Your session expired. Sign in again.' };
+    console.error('Announcement update failed:', error);
+    return { success: false, message: 'Unable to update the announcement.' };
   }
 }
