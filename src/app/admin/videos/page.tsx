@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } from '@/lib/media';
 import { createIdempotently, idempotencyKeySchema } from '@/lib/idempotency';
-import { nextLeadingVideoOrder } from '@/lib/videos';
+import { nextLeadingVideoOrder, optionalVideoProductId } from '@/lib/videos';
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
@@ -21,9 +21,17 @@ function refreshVideos() {
 
 export default async function AdminVideos() {
   await requireAuth();
-  const videos = await prisma.productVideo.findMany({
-    orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
-  });
+  const [products, videos] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.productVideo.findMany({
+      include: { product: { select: { id: true, name: true, isActive: true } } },
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
+    }),
+  ]);
 
   async function createVideo(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
@@ -34,6 +42,11 @@ export default async function AdminVideos() {
       const existing = await prisma.productVideo.findUnique({ where: { submissionKey }, select: { id: true } });
       if (existing) return { success: true, message: 'Video posted to Beauty in Motion.' };
 
+      const productId = optionalVideoProductId(formData.get('productId'));
+      if (productId) {
+        const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true } });
+        if (!product) return { error: 'Choose a currently published product or leave the product field empty.' };
+      }
       const videoUrl = String(formData.get('videoUrl') || '');
       await validateMediaReferences([videoUrl], { kind: 'VIDEO', label: 'the vertical video' });
       const firstOrder = (await prisma.productVideo.aggregate({ _min: { order: true } }))._min.order;
@@ -42,7 +55,7 @@ export default async function AdminVideos() {
       await createIdempotently({
         findExisting: () => prisma.productVideo.findUnique({ where: { submissionKey }, select: { id: true } }),
         create: () => prisma.productVideo.create({
-          data: { submissionKey, videoUrl, productId: null, order, isActive: true },
+          data: { submissionKey, videoUrl, productId, order, isActive: true },
           select: { id: true },
         }),
         isUniqueConflict: (error) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
@@ -57,6 +70,24 @@ export default async function AdminVideos() {
       if (error instanceof MediaReferenceError) return { error: error.message };
       console.error('Create homepage video failed:', error);
       return { error: 'Unable to post the video. Please try again.' };
+    }
+  }
+
+  async function updateVideoProduct(id: string, _state: AdminActionState, formData: FormData): Promise<AdminActionState> {
+    'use server';
+    try {
+      await requireAuth();
+      const productId = optionalVideoProductId(formData.get('productId'));
+      if (productId) {
+        const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true } });
+        if (!product) return { error: 'That product is no longer published. Choose another product.' };
+      }
+      await prisma.productVideo.update({ where: { id }, data: { productId } });
+      refreshVideos();
+      return { success: true, message: productId ? 'Linked product updated.' : 'Product link removed.' };
+    } catch (error) {
+      console.error('Update homepage video product failed:', error);
+      return { error: 'Unable to update the linked product. Refresh and try again.' };
     }
   }
 
@@ -117,7 +148,15 @@ export default async function AdminVideos() {
         >
           <div className="rounded-lg border border-[rgba(201,168,76,0.18)] bg-[rgba(201,168,76,0.06)] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#E8C96A]"><Smartphone className="h-4 w-4" />Post a homepage video</div>
-            <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">Upload vertical beauty routines, textures, demonstrations, or results. These videos are not tied to products.</p>
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">Upload a vertical beauty routine, then optionally attach one published product for customers to shop below the video.</p>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs text-zinc-400">Linked product <span className="text-zinc-600">(optional)</span></label>
+            <select name="productId" className="admin-input w-full">
+              <option value="">No product — video only</option>
+              {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+            </select>
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">Only published products are listed. Their name, image, and current price update automatically.</p>
           </div>
           <MediaUploadField
             name="videoUrl"
@@ -137,8 +176,24 @@ export default async function AdminVideos() {
               <div className="space-y-3 p-4">
                 <div>
                   <p className="text-sm font-semibold text-zinc-100">Homepage vertical video</p>
-                  <p className="mt-1 text-[10px] text-zinc-600">Beauty in Motion · 9:16 display</p>
+                  <p className="mt-1 text-[10px] text-zinc-600">
+                    {video.product?.isActive
+                      ? `Linked to ${video.product.name}`
+                      : video.product
+                        ? `Linked product is hidden: ${video.product.name}`
+                        : 'Video only · no linked product'}
+                  </p>
                 </div>
+                <AdminActionForm action={updateVideoProduct.bind(null, video.id)} successMessage="Linked product updated." className="space-y-2 rounded-lg border border-zinc-900 bg-black/25 p-3">
+                  <label className="block text-[10px] font-mono uppercase tracking-widest text-zinc-600">Product shown under video</label>
+                  <div className="flex gap-2">
+                    <select name="productId" defaultValue={video.product?.isActive ? video.productId || '' : ''} className="admin-input min-w-0 flex-1">
+                      <option value="">No product</option>
+                      {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                    </select>
+                    <AdminSubmitButton idleLabel="Save" pendingLabel="Saving…" className="admin-btn-ghost justify-center" />
+                  </div>
+                </AdminActionForm>
                 <div className="flex items-center justify-between gap-3">
                   <span className={video.isActive ? 'admin-badge admin-badge-delivered' : 'admin-badge admin-badge-cancelled'}>{video.isActive ? 'Visible' : 'Hidden'}</span>
                   <div className="flex gap-2">

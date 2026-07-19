@@ -13,7 +13,8 @@ import {
 
 interface Product { id: string; name: string; price: number; images: string[]; skinConcern?: string | null; category: { slug: string }; slug: string; stock: number; }
 interface Testimonial { id: string; name: string; quote: string; photoOrVideoUrl: string; rating: number }
-interface BeautyVideo { id: string; videoUrl: string }
+interface VideoProduct { id: string; name: string; slug: string; price: number; images: string[] }
+interface BeautyVideo { id: string; videoUrl: string; product: VideoProduct | null }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
 function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; muted: boolean; className: string; ariaLabel: string }) {
@@ -59,6 +60,10 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
   const hasMoreReviews = visibleReviewCount < testimonials.length;
   const visibleVideos = beautyVideos.slice(0, visibleVideoCount);
   const hasMoreVideos = visibleVideoCount < beautyVideos.length;
+  const formatVideoPrice = (price: number) => new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
 
   const getTrustItems = () => [
     { icon: Package, label: t('trustAuthentic'), sub: t('trustFromKorea') },
@@ -194,6 +199,24 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
                     </button>
                     <span className="absolute bottom-4 start-4 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#E8C96A]">SEOH · K-Beauty</span>
                   </div>
+                  {video.product && (
+                    <Link
+                      href={`/product/${video.product.slug}`}
+                      className="group/product flex items-center gap-3 border-t border-[#242424] bg-[#111111] p-3 transition-colors hover:bg-[#171717] sm:p-4"
+                    >
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] sm:h-14 sm:w-14">
+                        {video.product.images[0]
+                          ? <img src={video.product.images[0]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          : <div className="flex h-full w-full items-center justify-center font-mono text-[8px] text-[#5A5550]">SEOH</div>}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-[#7A715F]">{t('shopThisRoutine')}</p>
+                        <h3 className="mt-1 truncate text-xs font-semibold text-[#F2EDE4] transition-colors group-hover/product:text-[#E8C96A] sm:text-sm">{video.product.name}</h3>
+                        <p className="mt-1 font-mono text-[11px] font-bold text-[#C9A84C] sm:text-xs">{formatVideoPrice(video.product.price)} MAD</p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-[#5A5550] transition group-hover/product:translate-x-0.5 group-hover/product:text-[#C9A84C] rtl:rotate-180" aria-hidden="true" />
+                    </Link>
+                  )}
                 </article>
               ))}
             </div>
