@@ -42,10 +42,10 @@ export default function Header() {
     <>
       {/* ─────────── HEADER SHELL ─────────── */}
       <header
-        className={`sticky top-0 z-50 transition-all duration-300 ${
+        className={`sticky top-0 z-50 border-b bg-[#080808]/85 backdrop-blur-md backdrop-saturate-150 transition-all duration-300 ${
           scrolled
-            ? 'bg-[#080808]/95 backdrop-blur-xl border-b border-[#1E1E1E] shadow-2xl'
-            : 'bg-[#080808] border-b border-[rgba(201,168,76,0.15)]'
+            ? 'border-[#1E1E1E] shadow-2xl'
+            : 'border-[rgba(201,168,76,0.15)]'
         }`}
       >
         {/* Announcement Banner */}
