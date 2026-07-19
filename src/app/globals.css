@@ -108,9 +108,10 @@ body {
 
 /* Storefront navigation keeps its original near-black tone at 60% opacity. */
 .storefront-glass-nav {
-  background: rgba(8, 8, 8, 0.6);
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+ background: rgba(8, 8, 8, 0.48) !important;
+  backdrop-filter: blur(22px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.35) !important;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.16);
 }
 .storefront-glass-drawer {
   background: rgba(11, 11, 11, 0.6);
