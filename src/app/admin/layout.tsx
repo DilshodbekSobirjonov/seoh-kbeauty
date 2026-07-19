@@ -122,6 +122,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <Icon className="h-3.5 w-3.5" />{label}
               </Link>
             ))}
+            <form action="/api/admin/logout" method="POST" className="shrink-0">
+              <button type="submit" className="flex h-full items-center gap-2 rounded-lg border border-red-950/70 px-3 py-2 text-[10px] font-mono text-red-400 hover:bg-red-950/20 hover:text-red-300">
+                <LogOut className="h-3.5 w-3.5" />Logout
+              </button>
+            </form>
           </nav>
 
           {/* Page Content */}
