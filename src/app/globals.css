@@ -40,10 +40,11 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
 body {
   background: var(--background); color: var(--foreground);
   font-family: var(--font-sans); line-height: 1.6;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 
@@ -56,6 +57,7 @@ body {
 @keyframes shimmer { 0% { background-position:-200% center; } 100% { background-position:200% center; } }
 @keyframes fadeInUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
 @keyframes slideInRight { from { transform:translateX(100%); } to { transform:translateX(0); } }
+@keyframes mobileDrawerIn { from { opacity:0.85; transform:translate3d(100%,0,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
 @keyframes pulseGold { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
 @keyframes scrollCaret { 0%,100% { transform:translateY(0); opacity:1; } 50% { transform:translateY(6px); opacity:0.4; } }
@@ -69,6 +71,7 @@ body {
 
 .animate-fade-in-up     { animation: fadeInUp     0.55s cubic-bezier(0.16,1,0.3,1) both; }
 .animate-slide-in-right { animation: slideInRight 0.35s cubic-bezier(0.32,0,0.67,0) both; }
+.animate-mobile-drawer  { animation: mobileDrawerIn 0.28s cubic-bezier(0.22,1,0.36,1) both; will-change:transform; }
 .animate-slide-down     { animation: slideDown    0.22s ease both; }
 .animate-pulse-gold     { animation: pulseGold    2.2s ease-in-out infinite; }
 .animate-scroll-caret   { animation: scrollCaret  1.8s ease-in-out infinite; }
@@ -214,6 +217,12 @@ body {
 .admin-stat-icon {
   width: 40px; height: 40px; border-radius: var(--radius-lg);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .shimmer-gold { animation: none; background-position: 50% center; }
+  .trust-card::after { animation: none; opacity: 0.45; }
+  .review-card { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

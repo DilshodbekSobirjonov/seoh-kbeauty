@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
@@ -15,6 +15,31 @@ interface ProductVideo { id: string; videoUrl: string; product?: Product }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
 const REVIEWS_PER_PAGE = 12;
+
+function ViewportVideo({ src, muted, className }: { src: string; muted: boolean; className: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        void video.play().catch(() => undefined);
+      } else {
+        video.pause();
+      }
+    }, { rootMargin: '120px 0px', threshold: 0.15 });
+
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, []);
+
+  return <video ref={videoRef} src={src} loop muted={muted} playsInline preload="metadata" className={className} />;
+}
 
 export default function HomePageClient({ products, testimonials, productVideos, faqs }: { products: Product[], testimonials: Testimonial[], productVideos: ProductVideo[], faqs: FAQ[] }) {
   const t = useTranslations('Index');
@@ -49,7 +74,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
     <div style={{ background: 'var(--black-deep)' }} className="text-[#F2EDE4] min-h-screen">
 
       {/* HERO */}
-      <section className="relative min-h-[95vh] flex items-center py-16 sm:py-24 overflow-hidden">
+      <section className="relative flex min-h-[calc(100svh-92px)] items-center overflow-hidden py-12 sm:min-h-[calc(100svh-104px)] sm:py-24">
         {/* Background Image */}
         <div className="absolute inset-0 z-0">
           <img
@@ -275,7 +300,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
               {productVideos.map((video) => (
                 <div key={video.id} className="w-[280px] lg:w-auto flex-shrink-0 bg-[#080808] rounded-[20px] shadow-2xl overflow-hidden flex flex-col group border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] transition-all">
                   <div className="relative aspect-[9/16] bg-black overflow-hidden">
-                    <video src={video.videoUrl} loop muted={videoWithSound !== video.id} playsInline autoPlay className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <ViewportVideo src={video.videoUrl} muted={videoWithSound !== video.id} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <button
                       type="button"
                       onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}

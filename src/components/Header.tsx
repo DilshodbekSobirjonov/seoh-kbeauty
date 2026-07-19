@@ -2,7 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { ShoppingCart, Menu, X, Globe } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useCart } from './CartContext';
 
@@ -14,15 +14,10 @@ export default function Header({ announcement }: { announcement?: string | null 
   const { items } = useCart();
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0);
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const mobileMenuRef = useRef<HTMLDialogElement>(null);
+  const openMobileMenu = () => mobileMenuRef.current?.showModal();
+  const closeMobileMenu = () => mobileMenuRef.current?.close();
 
   const selectLanguage = (lang: string) => {
     router.replace(pathname, { locale: lang });
@@ -41,15 +36,9 @@ export default function Header({ announcement }: { announcement?: string | null 
   return (
     <>
       {/* ─────────── HEADER SHELL ─────────── */}
-      <header
-        className={`sticky top-0 z-50 border-b bg-[#080808]/85 backdrop-blur-md backdrop-saturate-150 transition-all duration-300 ${
-          scrolled
-            ? 'border-[#1E1E1E] shadow-2xl'
-            : 'border-[rgba(201,168,76,0.15)]'
-        }`}
-      >
+      <header className="sticky top-0 z-50 border-b border-[rgba(201,168,76,0.15)] bg-[#080808] shadow-[0_8px_28px_rgba(0,0,0,0.2)] md:bg-[#080808]/92 md:backdrop-blur-sm">
         {/* Announcement Banner */}
-        <div className="bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] text-[#080808] py-2 px-4 text-center overflow-hidden">
+        <div className="flex min-h-8 items-center justify-center overflow-hidden bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] px-4 py-1.5 text-center text-[#080808]">
           <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase leading-relaxed">
             {announcement || t('announcement')}
           </p>
@@ -58,18 +47,21 @@ export default function Header({ announcement }: { announcement?: string | null 
         {/* ── Main Nav Bar ── */}
         <div className="container-seoh">
           {/* MOBILE  — 3-column: [menu] [logo] [cart] */}
-          <div className="flex md:hidden items-center justify-between" style={{ height: 60 }}>
+          <div className="flex h-[60px] items-center justify-between md:hidden">
             {/* Left: Hamburger */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 -ml-1 rounded-lg text-[#9A9590] hover:text-[#E8C96A] hover:bg-[#161616] transition-all"
+              type="button"
+              onClick={openMobileMenu}
+              className="-ml-1 rounded-lg p-2 text-[#9A9590] transition-colors duration-150 hover:bg-[#161616] hover:text-[#E8C96A]"
               aria-label={t('toggleMenu')}
+              aria-haspopup="dialog"
+              aria-controls="mobile-navigation"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <Menu className="h-5 w-5" />
             </button>
 
             {/* Center: Logo */}
-            <Link href="/" className="flex items-center gap-2.5 group absolute left-1/2 -translate-x-1/2">
+            <Link href="/" scroll={false} className="group absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
               <div className="relative w-9 h-9 flex-shrink-0 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all overflow-hidden">
                 <img src="/images/logo-icon.png" alt="SEOH Logo" className="w-full h-full object-cover" />
               </div>
@@ -82,6 +74,7 @@ export default function Header({ announcement }: { announcement?: string | null 
             {/* Right: Cart */}
             <Link
               href="/cart"
+              scroll={false}
               aria-label={t('cartItems', { count: totalItems })}
               className="relative p-2 rounded-lg bg-[rgba(201,168,76,0.08)] border border-[rgba(201,168,76,0.2)] hover:bg-[rgba(201,168,76,0.15)] hover:border-[rgba(201,168,76,0.4)] text-[#C9A84C] hover:text-[#E8C96A] transition-all"
             >
@@ -97,7 +90,7 @@ export default function Header({ announcement }: { announcement?: string | null 
           {/* DESKTOP — full nav bar */}
           <div className="hidden md:flex items-center justify-between" style={{ height: 72 }}>
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
+            <Link href="/" scroll={false} className="group flex flex-shrink-0 items-center gap-3">
               <div className="relative w-11 h-11 bg-black rounded-full border border-[rgba(201,168,76,0.4)] flex items-center justify-center shadow-inner group-hover:border-[#E8C96A] transition-all overflow-hidden">
                 <img src="/images/logo-icon.png" alt="SEOH Logo" className="w-full h-full object-cover" />
               </div>
@@ -113,6 +106,7 @@ export default function Header({ announcement }: { announcement?: string | null 
                 <Link
                   key={href}
                   href={href}
+                  scroll={false}
                   className="px-4 py-2 rounded-lg text-sm font-medium text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all tracking-wide"
                 >
                   {label}
@@ -156,6 +150,7 @@ export default function Header({ announcement }: { announcement?: string | null 
               {/* Cart */}
               <Link
                 href="/cart"
+                scroll={false}
                 aria-label={t('cartItems', { count: totalItems })}
                 className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(201,168,76,0.10)] border border-[rgba(201,168,76,0.25)] hover:bg-[rgba(201,168,76,0.18)] hover:border-[rgba(201,168,76,0.5)] text-[#C9A84C] hover:text-[#E8C96A] transition-all cursor-pointer shadow-sm"
               >
@@ -170,28 +165,26 @@ export default function Header({ announcement }: { announcement?: string | null 
       </header>
 
       {/* ─────────── MOBILE DRAWER OVERLAY ─────────── */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+      <dialog
+        ref={mobileMenuRef}
+        id="mobile-navigation"
+        aria-labelledby="mobile-navigation-title"
+        onClick={(event) => { if (event.target === event.currentTarget) closeMobileMenu(); }}
+        className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-black/70 md:hidden"
+      >
 
           {/* Drawer panel — slides in from left */}
-          <div
-            className="animate-slide-in-right absolute right-0 top-0 h-full w-[82vw] max-w-xs glass-dark flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="animate-mobile-drawer absolute right-0 top-0 flex h-[100dvh] w-[84vw] max-w-xs flex-col border-l border-[#242424] bg-[#0B0B0B] shadow-2xl">
             {/* Drawer Header */}
             <div className="flex items-center justify-between p-5 border-b border-[#1E1E1E]">
               <div>
-                <span className="font-serif text-base font-bold text-[#C9A84C] tracking-widest">SEOH</span>
+                <span id="mobile-navigation-title" className="font-serif text-base font-bold text-[#C9A84C] tracking-widest">SEOH</span>
                 <p className="text-[9px] font-mono text-[#5A5550] tracking-widest uppercase">K-Beauty</p>
               </div>
               <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg text-[#5A5550] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all"
+                type="button"
+                onClick={closeMobileMenu}
+                className="rounded-lg p-2 text-[#5A5550] transition-colors duration-150 hover:bg-[#161616] hover:text-[#F2EDE4]"
                 aria-label={t('closeMenu')}
               >
                 <X className="h-5 w-5" />
@@ -199,13 +192,14 @@ export default function Header({ announcement }: { announcement?: string | null 
             </div>
 
             {/* Nav Links */}
-            <nav className="flex-1 p-5 space-y-1">
+            <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-5">
               {navLinks.map(({ href, label }) => (
                 <Link
                   key={href}
                   href={href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center px-4 py-3.5 rounded-xl text-sm font-medium text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#161616] transition-all tracking-wide border border-transparent hover:border-[#1E1E1E]"
+                  scroll={false}
+                  onClick={closeMobileMenu}
+                  className="flex items-center rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium tracking-wide text-[#9A9590] transition-colors duration-150 hover:border-[#1E1E1E] hover:bg-[#161616] hover:text-[#F2EDE4]"
                 >
                   {label}
                 </Link>
@@ -213,7 +207,7 @@ export default function Header({ announcement }: { announcement?: string | null 
             </nav>
 
             {/* Bottom: Language + Divider */}
-            <div className="p-5 border-t border-[#1E1E1E] space-y-3">
+            <div className="space-y-3 border-t border-[#1E1E1E] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <p className="section-label mb-2">{t('language')}</p>
               <div className="flex gap-2">
                 {[
@@ -222,8 +216,9 @@ export default function Header({ announcement }: { announcement?: string | null 
                   { code: 'ar', flag: '🇲🇦', label: 'AR' },
                 ].map(({ code, flag, label }) => (
                   <button
+                    type="button"
                     key={code}
-                    onClick={() => { selectLanguage(code); setMobileMenuOpen(false); }}
+                    onClick={() => { selectLanguage(code); closeMobileMenu(); }}
                     className={`flex-1 flex flex-col items-center gap-1 py-2.5 rounded-xl border text-xs font-mono font-bold transition-all ${
                       locale === code
                         ? 'border-[rgba(201,168,76,0.5)] bg-[rgba(201,168,76,0.10)] text-[#E8C96A]'
@@ -237,8 +232,7 @@ export default function Header({ announcement }: { announcement?: string | null 
               </div>
             </div>
           </div>
-        </div>
-      )}
+      </dialog>
     </>
   );
 }

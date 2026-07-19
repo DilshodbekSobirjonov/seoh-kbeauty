@@ -10,6 +10,7 @@ import { DEFAULT_MAXIMUM_ORDER_AMOUNT, DEFAULT_MINIMUM_ORDER_AMOUNT } from '@/li
 import '../globals.css';
 import type { Metadata } from 'next';
 import type { SocialLinks } from '@/lib/social-links';
+import RouteScrollReset from '@/components/RouteScrollReset';
 
 export const metadata: Metadata = {
   title: { default: 'SEOH K-Beauty Morocco', template: '%s | SEOH K-Beauty' },
@@ -62,6 +63,7 @@ export default async function LocaleLayout({
             minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
             maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
           }}>
+            <RouteScrollReset />
             <Header announcement={
               locale === 'ar'
                 ? settings?.announcementAr
