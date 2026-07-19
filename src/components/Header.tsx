@@ -16,7 +16,12 @@ export default function Header({ announcement }: { announcement?: string | null 
 
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
-  const openMobileMenu = () => mobileMenuRef.current?.showModal();
+  const mobileMenuScrollRef = useRef(0);
+  const openMobileMenu = () => {
+    mobileMenuScrollRef.current = window.scrollY;
+    mobileMenuRef.current?.showModal();
+    window.requestAnimationFrame(() => window.scrollTo({ top: mobileMenuScrollRef.current, left: 0, behavior: 'auto' }));
+  };
   const closeMobileMenu = () => mobileMenuRef.current?.close();
 
   const selectLanguage = (lang: string) => {
