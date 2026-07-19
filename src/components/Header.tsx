@@ -20,7 +20,11 @@ export default function Header({ announcement }: { announcement?: string | null 
   const openMobileMenu = () => {
     mobileMenuScrollRef.current = window.scrollY;
     mobileMenuRef.current?.showModal();
-    window.requestAnimationFrame(() => window.scrollTo({ top: mobileMenuScrollRef.current, left: 0, behavior: 'auto' }));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: mobileMenuScrollRef.current, left: 0, behavior: 'auto' });
+      });
+    });
   };
   const closeMobileMenu = () => mobileMenuRef.current?.close();
 
