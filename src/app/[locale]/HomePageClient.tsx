@@ -14,6 +14,8 @@ interface Testimonial { id: string; name: string; quote: string; photoOrVideoUrl
 interface ProductVideo { id: string; videoUrl: string; product?: Product }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
+const REVIEWS_PER_PAGE = 12;
+
 export default function HomePageClient({ products, testimonials, productVideos, faqs }: { products: Product[], testimonials: Testimonial[], productVideos: ProductVideo[], faqs: FAQ[] }) {
   const t = useTranslations('Index');
   const locale = useLocale();
@@ -24,7 +26,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [videoWithSound, setVideoWithSound] = useState<string | null>(null);
-  const [visibleReviewCount, setVisibleReviewCount] = useState(8);
+  const [visibleReviewCount, setVisibleReviewCount] = useState(REVIEWS_PER_PAGE);
 
   const featuredProducts = products.slice(0, 4);
   const visibleReviews = testimonials.slice(0, visibleReviewCount);
@@ -240,7 +242,7 @@ export default function HomePageClient({ products, testimonials, productVideos, 
                 <div className="mt-9 flex justify-center">
                   <button
                     type="button"
-                    onClick={() => setVisibleReviewCount((count) => Math.min(count + 8, testimonials.length))}
+                    onClick={() => setVisibleReviewCount((count) => Math.min(count + REVIEWS_PER_PAGE, testimonials.length))}
                     className="rounded-full border border-[rgba(201,168,76,0.45)] px-6 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9A84C] transition-colors hover:bg-[#C9A84C] hover:text-[#080808] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E]"
                   >
                     {t('viewMoreReviews')}
