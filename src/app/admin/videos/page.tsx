@@ -1,9 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
-import { Eye, EyeOff, Smartphone, Video } from 'lucide-react';
+import { Eye, EyeOff, Smartphone, UploadCloud, Video } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } from '@/lib/media';
+import { deleteMediaIfOrphaned, mediaIdFromUrl, MediaReferenceError, validateMediaReferences } from '@/lib/media';
 import { createIdempotently, idempotencyKeySchema } from '@/lib/idempotency';
 import { nextLeadingVideoOrder, optionalVideoProductId } from '@/lib/videos';
 import MediaUploadField from '@/components/admin/MediaUploadField';
@@ -11,17 +11,16 @@ import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton';
 import PendingIconButton from '@/components/admin/PendingIconButton';
+import AdminRefreshButton from '@/components/admin/AdminRefreshButton';
 
 function refreshVideos() {
   revalidatePath('/admin/videos');
-  revalidatePath('/fr');
-  revalidatePath('/en');
-  revalidatePath('/ar');
+  revalidatePath('/[locale]', 'page');
 }
 
 export default async function AdminVideos() {
   await requireAuth();
-  const [products, videos] = await Promise.all([
+  const [products, videos, uploadedVideoAssets] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true },
       select: { id: true, name: true },
@@ -31,7 +30,14 @@ export default async function AdminVideos() {
       include: { product: { select: { id: true, name: true, isActive: true } } },
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     }),
+    prisma.mediaAsset.findMany({
+      where: { kind: 'VIDEO' },
+      select: { id: true, originalName: true, size: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
+  const referencedVideoAssetIds = new Set(videos.map((video) => mediaIdFromUrl(video.videoUrl)).filter(Boolean));
+  const pendingVideoAssets = uploadedVideoAssets.filter((asset) => !referencedVideoAssetIds.has(asset.id));
 
   async function createVideo(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
@@ -91,6 +97,51 @@ export default async function AdminVideos() {
     }
   }
 
+  async function publishUploadedVideo(mediaId: string, _state: AdminActionState, formData: FormData): Promise<AdminActionState> {
+    'use server';
+    try {
+      await requireAuth();
+      const asset = await prisma.mediaAsset.findFirst({ where: { id: mediaId, kind: 'VIDEO' }, select: { id: true } });
+      if (!asset) return { error: 'That uploaded video is no longer available. Refresh the list.' };
+
+      const videoUrl = `/api/media/${asset.id}`;
+      const existing = await prisma.productVideo.findFirst({ where: { videoUrl }, select: { id: true } });
+      if (existing) {
+        refreshVideos();
+        return { success: true, message: 'This uploaded video is already posted.' };
+      }
+
+      const productId = optionalVideoProductId(formData.get('productId'));
+      if (productId) {
+        const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true } });
+        if (!product) return { error: 'Choose a currently published product or leave the product field empty.' };
+      }
+      const firstOrder = (await prisma.productVideo.aggregate({ _min: { order: true } }))._min.order;
+      await prisma.productVideo.create({
+        data: { videoUrl, productId, order: nextLeadingVideoOrder(firstOrder), isActive: true },
+      });
+      refreshVideos();
+      return { success: true, message: 'Recovered upload posted to Beauty in Motion.' };
+    } catch (error) {
+      console.error('Publish recovered homepage video failed:', error);
+      return { error: 'Unable to post the recovered upload. Refresh and try again.' };
+    }
+  }
+
+  async function discardUploadedVideo(mediaId: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+    'use server';
+    void _state; void _formData;
+    try {
+      await requireAuth();
+      await deleteMediaIfOrphaned(`/api/media/${mediaId}`);
+      refreshVideos();
+      return { success: true, message: 'Unpublished upload deleted.' };
+    } catch (error) {
+      console.error('Discard unpublished homepage video failed:', error);
+      return { error: 'Unable to delete the unpublished upload. Refresh and try again.' };
+    }
+  }
+
   async function toggleVideo(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
     'use server';
     void _state; void _formData;
@@ -133,10 +184,46 @@ export default async function AdminVideos() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div className="border-b border-neutral-900 pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Beauty in Motion videos</h1>
-        <p className="mt-1 text-xs text-zinc-500">Manage the standalone vertical videos shown above Category Spotlights on the homepage.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-900 pb-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Beauty in Motion videos</h1>
+          <p className="mt-1 text-xs text-zinc-500">Manage the standalone vertical videos shown above Category Spotlights on the homepage.</p>
+          <p className="mt-2 text-[10px] text-zinc-600">Uploaded on another device? Refresh this list. Open store tabs also need a refresh to show cross-device changes.</p>
+        </div>
+        <AdminRefreshButton />
       </div>
+
+      {pendingVideoAssets.length > 0 && (
+        <section className="space-y-4 rounded-xl border border-amber-800/40 bg-amber-950/10 p-5">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-200"><UploadCloud className="h-4 w-4" />Uploaded but not posted</div>
+            <p className="mt-1 text-xs leading-relaxed text-amber-100/60">These files reached storage, but the final Post video step did not finish. Post or delete them here.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {pendingVideoAssets.map((asset) => (
+              <article key={asset.id} className="overflow-hidden rounded-xl border border-amber-900/40 bg-black/35">
+                <video src={`/api/media/${asset.id}`} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-contain" />
+                <div className="space-y-3 p-4">
+                  <div>
+                    <p className="truncate text-xs font-semibold text-zinc-200">{asset.originalName}</p>
+                    <p className="mt-1 text-[10px] text-zinc-600">{(asset.size / 1024 / 1024).toFixed(1)} MB · uploaded {asset.createdAt.toLocaleString()}</p>
+                  </div>
+                  <AdminActionForm action={publishUploadedVideo.bind(null, asset.id)} successMessage="Recovered upload posted." className="space-y-2">
+                    <select name="productId" className="admin-input w-full">
+                      <option value="">No product — video only</option>
+                      {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                    </select>
+                    <AdminSubmitButton idleLabel="Post recovered video" pendingLabel="Posting…" className="admin-btn-primary w-full justify-center" />
+                  </AdminActionForm>
+                  <AdminActionForm action={discardUploadedVideo.bind(null, asset.id)}>
+                    <ConfirmSubmitButton message="Delete this unpublished uploaded file?" label="Delete upload" showLabel className="admin-btn-ghost w-full justify-center text-red-400" />
+                  </AdminActionForm>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <AdminActionForm
@@ -162,9 +249,10 @@ export default async function AdminVideos() {
             name="videoUrl"
             purpose="video"
             label="Vertical video"
-            accept="video/mp4,video/webm,video/quicktime"
+            accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.mov,.m4v,.webm"
             required
             help="MP4, WebM, or MOV up to 150 MB. Use portrait 9:16 TikTok format for the best result."
+            completionMessage="Upload stored. Now tap Post video below to publish it. Do not close this page before that succeeds."
           />
           <AdminSubmitButton idleLabel="Post video" pendingLabel="Posting…" className="admin-btn-primary w-full justify-center" />
         </AdminActionForm>

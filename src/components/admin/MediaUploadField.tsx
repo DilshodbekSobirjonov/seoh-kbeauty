@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Trash2, UploadCloud, Video } from 'lucide-react';
 import type { UploadPurpose } from '@/lib/storage';
+import { normalizedUploadMimeType } from '@/lib/upload-file';
 
 type UploadedItem = {
   id: string;
@@ -21,17 +22,18 @@ type Props = {
   help?: string;
   initialUrls?: string[];
   required?: boolean;
+  completionMessage?: string;
 };
 
 function uploadedItemsFrom(urls: string[]): UploadedItem[] {
   return urls.map((url, index) => ({ id: `existing-${index}`, name: 'Current file', url, progress: 100 }));
 }
 
-function uploadToSignedUrl(url: string, file: File, onProgress: (progress: number) => void) {
+function uploadToSignedUrl(url: string, file: File, contentType: string, onProgress: (progress: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
-    xhr.setRequestHeader('Content-Type', file.type);
+    xhr.setRequestHeader('Content-Type', contentType);
     xhr.upload.onprogress = (event) => {
       // Sending every byte is not the same as R2 accepting the request. Reserve
       // 100% for the verified media record created after the PUT succeeds.
@@ -56,11 +58,23 @@ export default function MediaUploadField({
   help,
   initialUrls = [],
   required = false,
+  completionMessage,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<UploadedItem[]>(() => uploadedItemsFrom(initialUrls));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasNewCompletedUpload = items.some((item) => item.url && !item.id.startsWith('existing-'));
+
+  useEffect(() => {
+    if (!hasNewCompletedUpload) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [hasNewCompletedUpload]);
 
   useEffect(() => {
     const form = inputRef.current?.form;
@@ -100,18 +114,19 @@ export default function MediaUploadField({
 
   async function uploadFile(file: File) {
     const temporaryId = crypto.randomUUID();
+    const contentType = normalizedUploadMimeType(purpose, file.name, file.type);
     setItems((current) => [...current, { id: temporaryId, name: file.name, url: '', progress: 0 }]);
 
     try {
       const presignResponse = await fetch('/api/admin/media/presign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, contentType: file.type, size: file.size, purpose }),
+        body: JSON.stringify({ filename: file.name, contentType, size: file.size, purpose }),
       });
       const presign = await presignResponse.json();
       if (!presignResponse.ok) throw new Error(presign.error || 'Unable to prepare the upload.');
 
-      await uploadToSignedUrl(presign.uploadUrl, file, (progress) => {
+      await uploadToSignedUrl(presign.uploadUrl, file, contentType, (progress) => {
         setItems((current) => current.map((item) => item.id === temporaryId ? { ...item, progress } : item));
       });
 
@@ -222,6 +237,11 @@ export default function MediaUploadField({
         onChange={(event) => handleFiles(event.target.files)}
         className="sr-only"
       />
+      {hasNewCompletedUpload && completionMessage && (
+        <p role="status" className="rounded-lg border border-amber-800/50 bg-amber-950/25 p-3 text-xs font-semibold leading-relaxed text-amber-200">
+          {completionMessage}
+        </p>
+      )}
       {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
     </div>
   );
