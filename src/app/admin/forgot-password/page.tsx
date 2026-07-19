@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
           <KeyRound className="h-6 w-6 text-[#cca43b]" />
         </div>
         <h1 className="text-center font-serif text-2xl font-bold text-white">Recover admin access</h1>
-        <p className="mt-2 text-center text-xs leading-relaxed text-zinc-500">A six-digit code will be sent to the recovery email configured in Settings.</p>
+        <p className="mt-2 text-center text-xs leading-relaxed text-zinc-500">A six-digit code will be sent to the recovery email configured in Settings. Completing recovery signs out all existing admin sessions.</p>
 
         {error && <p role="alert" className="mt-6 rounded-lg border border-red-900/50 bg-red-950/30 p-3 text-xs text-red-400">{error}</p>}
         {message && <p className="mt-6 rounded-lg border border-emerald-900/50 bg-emerald-950/20 p-3 text-xs text-emerald-400">{message}</p>}
@@ -73,7 +73,11 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
-        <Link href="/admin/login" className="mt-7 block text-center text-xs text-zinc-500 hover:text-[#cca43b]">Back to sign in</Link>
+        <div className="mt-7 flex items-center justify-center gap-4 text-xs">
+          <Link href="/admin/settings" className="text-zinc-500 hover:text-[#cca43b]">Back to settings</Link>
+          <span className="text-zinc-800">•</span>
+          <Link href="/admin/login" className="text-zinc-500 hover:text-[#cca43b]">Back to sign in</Link>
+        </div>
       </div>
     </div>
   );

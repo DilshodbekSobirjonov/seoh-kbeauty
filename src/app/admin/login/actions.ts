@@ -1,9 +1,8 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { createAdminSession } from '@/lib/session';
+import { persistAdminSession } from '@/lib/session';
 import { consumeRateLimit } from '@/lib/rate-limit';
 import { getRequestIp } from '@/lib/request';
 
@@ -26,18 +25,8 @@ export async function login(formData: FormData) {
       return { error: 'Invalid email or password. Please verify your credentials.' };
     }
 
-    const token = await createAdminSession({ adminId: admin.id, email: admin.email, sessionVersion: admin.sessionVersion });
     await prisma.admin.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } });
-    
-    const cookieStore = await cookies();
-    cookieStore.set('seoh_admin_session', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      priority: 'high',
-      maxAge: 60 * 60 * 24, // 1 day
-      path: '/'
-    });
+    await persistAdminSession({ adminId: admin.id, email: admin.email, sessionVersion: admin.sessionVersion });
 
     return { success: true };
   } catch (err: unknown) {

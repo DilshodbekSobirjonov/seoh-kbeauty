@@ -24,7 +24,7 @@ export default function OrderLimitsForm({
   }
 
   return (
-    <form onSubmit={submit} className="admin-card max-w-2xl space-y-6 p-6">
+    <form onSubmit={submit} className="admin-card space-y-6 p-6">
       <div className="flex items-start gap-3 border-b border-[#1E1E1E] pb-5">
         <div className="admin-stat-icon bg-[rgba(201,168,76,0.12)]"><ShoppingCart className="h-5 w-5 text-[#C9A84C]" /></div>
         <div>

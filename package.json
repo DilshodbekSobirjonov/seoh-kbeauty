@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check": "npm run lint && npm run build",
+    "test": "tsx --test tests/admin-password.test.ts",
     "smoke": "node scripts/smoke-test.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:deploy": "node scripts/deploy-migrations.mjs",

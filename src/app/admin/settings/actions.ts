@@ -4,13 +4,26 @@ import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { adminPasswordSchema } from '@/lib/admin-password';
 import { requireAuth } from '@/lib/auth';
 import { MAXIMUM_CONFIGURABLE_ORDER_AMOUNT } from '@/lib/order-limits';
+import { consumeRateLimit } from '@/lib/rate-limit';
+import { getRequestIp } from '@/lib/request';
+import { persistAdminSession } from '@/lib/session';
 
 const settingsSchema = z.object({
   loginEmail: z.string().trim().toLowerCase().email().max(254),
   recoveryEmail: z.string().trim().toLowerCase().email().max(254),
   currentPassword: z.string().min(1).max(128),
+});
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.').max(128),
+  newPassword: adminPasswordSchema,
+  confirmPassword: z.string().min(1, 'Confirm your new password.').max(128),
+}).refine((input) => input.newPassword === input.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'New passwords do not match.',
 });
 
 const orderLimitsSchema = z.object({
@@ -29,24 +42,108 @@ export async function updateSecuritySettings(formData: FormData) {
       recoveryEmail: formData.get('recoveryEmail'),
       currentPassword: formData.get('currentPassword'),
     });
+
+    const ip = await getRequestIp();
+    const limit = await consumeRateLimit('admin-security-settings', `${admin.id}:${ip}`, 10, 30 * 60);
+    if (!limit.allowed) return { success: false, message: 'Too many security changes. Please wait 30 minutes.' };
+
     if (!await bcrypt.compare(input.currentPassword, admin.passwordHash)) {
       return { success: false, message: 'Current password is incorrect.' };
     }
 
-    await prisma.$transaction([
-      prisma.admin.update({ where: { id: admin.id }, data: { email: input.loginEmail } }),
-      prisma.siteSettings.upsert({
+    const currentSettings = await prisma.siteSettings.findUnique({ where: { id: 'default' } });
+    const loginEmailChanged = input.loginEmail !== admin.email;
+    const recoveryEmailChanged = input.recoveryEmail !== currentSettings?.adminRecoveryEmail.toLowerCase();
+
+    const updatedAdmin = await prisma.$transaction(async (tx) => {
+      const savedAdmin = await tx.admin.update({
+        where: { id: admin.id },
+        data: {
+          email: input.loginEmail,
+          ...(loginEmailChanged ? { sessionVersion: { increment: 1 } } : {}),
+        },
+      });
+      await tx.siteSettings.upsert({
         where: { id: 'default' },
         update: { adminRecoveryEmail: input.recoveryEmail },
         create: { id: 'default', adminRecoveryEmail: input.recoveryEmail },
-      }),
-    ]);
-    return { success: true, message: 'Security settings updated.' };
+      });
+      if (loginEmailChanged || recoveryEmailChanged) {
+        await tx.adminRecoveryCode.updateMany({
+          where: { adminId: admin.id, consumedAt: null },
+          data: { consumedAt: new Date() },
+        });
+      }
+      return savedAdmin;
+    });
+
+    if (loginEmailChanged) {
+      await persistAdminSession({
+        adminId: updatedAdmin.id,
+        email: updatedAdmin.email,
+        sessionVersion: updatedAdmin.sessionVersion,
+      });
+    }
+    revalidatePath('/admin/settings');
+    return {
+      success: true,
+      message: loginEmailChanged
+        ? 'Account settings updated. Other signed-in sessions were revoked.'
+        : 'Account settings updated.',
+    };
   } catch (error) {
     if (error instanceof z.ZodError) return { success: false, message: error.issues[0]?.message || 'Invalid settings.' };
     if (error instanceof Error && error.message === 'Unauthorized') return { success: false, message: 'Your session expired. Sign in again.' };
     console.error('Security settings update failed:', error);
     return { success: false, message: 'Unable to update settings. The email may already be in use.' };
+  }
+}
+
+export async function changeAdminPassword(formData: FormData) {
+  try {
+    const admin = await requireAuth();
+    const input = passwordChangeSchema.parse({
+      currentPassword: formData.get('currentPassword'),
+      newPassword: formData.get('newPassword'),
+      confirmPassword: formData.get('confirmPassword'),
+    });
+
+    const ip = await getRequestIp();
+    const limit = await consumeRateLimit('admin-password-change', `${admin.id}:${ip}`, 5, 30 * 60);
+    if (!limit.allowed) return { success: false, message: 'Too many password attempts. Please wait 30 minutes.' };
+
+    if (!await bcrypt.compare(input.currentPassword, admin.passwordHash)) {
+      return { success: false, message: 'Current password is incorrect. Use account recovery if you do not know it.' };
+    }
+    if (await bcrypt.compare(input.newPassword, admin.passwordHash)) {
+      return { success: false, message: 'Choose a new password that is different from your current password.' };
+    }
+
+    const passwordHash = await bcrypt.hash(input.newPassword, 12);
+    const updatedAdmin = await prisma.$transaction(async (tx) => {
+      const savedAdmin = await tx.admin.update({
+        where: { id: admin.id },
+        data: { passwordHash, sessionVersion: { increment: 1 } },
+      });
+      await tx.adminRecoveryCode.updateMany({
+        where: { adminId: admin.id, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+      return savedAdmin;
+    });
+
+    await persistAdminSession({
+      adminId: updatedAdmin.id,
+      email: updatedAdmin.email,
+      sessionVersion: updatedAdmin.sessionVersion,
+    });
+    revalidatePath('/admin/settings');
+    return { success: true, message: 'Password changed. Other signed-in sessions were revoked.' };
+  } catch (error) {
+    if (error instanceof z.ZodError) return { success: false, message: error.issues[0]?.message || 'Check the password fields.' };
+    if (error instanceof Error && error.message === 'Unauthorized') return { success: false, message: 'Your session expired. Sign in again.' };
+    console.error('Admin password change failed:', error);
+    return { success: false, message: 'Unable to change the password. Please try again.' };
   }
 }
 

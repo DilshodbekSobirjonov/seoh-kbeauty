@@ -2,23 +2,16 @@
 
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { adminPasswordSchema } from '@/lib/admin-password';
 import { prisma } from '@/lib/prisma';
 import { sendAdminRecoveryCode } from '@/lib/email';
 import { consumeRateLimit } from '@/lib/rate-limit';
 import { getRequestIp } from '@/lib/request';
+import { clearAdminSession } from '@/lib/session';
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
-const passwordSchema = z.string()
-  .min(12, 'Use at least 12 characters.')
-  .max(128)
-  .regex(/[a-z]/, 'Add a lowercase letter.')
-  .regex(/[A-Z]/, 'Add an uppercase letter.')
-  .regex(/[0-9]/, 'Add a number.')
-  .regex(/[^A-Za-z0-9]/, 'Add a symbol.');
-
 function recoveryKey() {
   const secret = process.env.RESET_CODE_SECRET || process.env.JWT_SECRET;
   if (!secret || secret.length < 32) throw new Error('RESET_CODE_SECRET must be configured.');
@@ -94,7 +87,7 @@ export async function resetPasswordWithCode(formData: FormData) {
   try {
     const email = emailSchema.parse(formData.get('email'));
     const code = z.string().regex(/^\d{6}$/).parse(formData.get('code'));
-    const password = passwordSchema.parse(formData.get('password'));
+    const password = adminPasswordSchema.parse(formData.get('password'));
     if (password !== formData.get('confirmPassword')) {
       return { success: false, message: 'Passwords do not match.' };
     }
@@ -130,7 +123,7 @@ export async function resetPasswordWithCode(formData: FormData) {
         data: { consumedAt: new Date() },
       }),
     ]);
-    (await cookies()).delete('seoh_admin_session');
+    await clearAdminSession();
   } catch (error) {
     if (error instanceof z.ZodError) {
       return { success: false, message: error.issues[0]?.message || 'Check the form values.' };
