@@ -10,11 +10,13 @@
 ## Current status
 
 - Investigation started on 2026-07-19 (Asia/Seoul).
-- Source/docs and live-production inspection are complete; scoped application fixes have been implemented locally and are being verified.
+- Source/docs and live-production inspection are complete; the scoped application fix is deployed and verified in production.
 - Initial worktree was clean (`git status --short` returned no entries).
 - Project uses Next.js `16.2.10`, React `19.2.4`, Prisma `7.8.0`, PostgreSQL, and Cloudflare R2 through the AWS S3 SDK.
 - The bundled Next.js 16 docs for forms, Server Actions, `revalidatePath`, and Route Handlers were read before editing application code.
-- User explicitly authorized committing and pushing the completed fix to GitHub so Railway can auto-deploy it. Publishing from `main` is in progress.
+- User explicitly authorized committing and pushing the completed fix to GitHub so Railway could auto-deploy it.
+- Functional commit `81806c2` (`Fix mobile video publishing recovery`) was pushed to `origin/main`.
+- Railway deployment `5b538850-9e07-42d2-b3f5-4e2c4a7d7716` became Active and reports `Deployment successful`.
 
 ## Working plan
 
@@ -74,8 +76,11 @@
 - Production read-only verification completed before code changes:
   - Admin and store show the same single Anua video after the store is reloaded.
   - `/api/media/cmrrhrsyt00000pnxzd6pl4f6` returned valid partial-content responses for normal and suffix byte ranges.
-- The new admin UI has not been deployed, so browser verification of the recovery card/refresh button against production is not possible yet. A local authenticated UI run is also unavailable because `.env.local` references a stopped local PostgreSQL tunnel.
+- Post-deployment verification:
+  - `GET https://seoh-kbeauty-production.up.railway.app/api/health` returned HTTP `200` with `{"status":"ok","version":"81806c2"}`.
+  - Reloading production `/admin/videos` showed the new `Refresh list` button and cross-device guidance.
+  - The existing active Anua video remained present in the production admin list.
 
 ## Next action
 
-- Commit the scoped files on `main`, push to `origin/main`, wait for Railway to deploy the new commit, and verify the production health endpoint plus `/admin/videos`. Then record the commit/deployment result here.
+- Re-upload each missing phone video in production and wait for `Upload stored`; then tap `Post video` before leaving the page. Refresh any already-open storefront tab. If a future upload reaches storage without being posted, use the new `Uploaded but not posted` recovery section.
