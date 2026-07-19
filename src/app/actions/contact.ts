@@ -7,6 +7,40 @@ import { getRequestIp } from '@/lib/request';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { createIdempotently, idempotencyKeySchema } from '@/lib/idempotency';
+import { sendContactNotification } from '@/lib/email';
+
+const contactNotificationSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  email: true,
+  message: true,
+  notificationSentAt: true,
+} as const;
+
+async function notifyAdmin(record: {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string | null;
+  message: string;
+  notificationSentAt: Date | null;
+}) {
+  if (record.notificationSentAt) return;
+  try {
+    await sendContactNotification(record);
+    await prisma.contactMessage.updateMany({
+      where: { id: record.id, notificationSentAt: null },
+      data: { notificationSentAt: new Date() },
+    });
+  } catch (error) {
+    // The customer's message is already safe in the dashboard. Email delivery
+    // is retried only when the same idempotent request reaches us again.
+    console.error('Contact email notification failed:', error);
+  }
+}
 
 export async function submitContactMessage(formData: FormData) {
   let submissionKey: string | undefined;
@@ -22,8 +56,11 @@ export async function submitContactMessage(formData: FormData) {
       return { success: false, errorCode: 'REQUIRED' as const };
     }
 
-    const existing = await prisma.contactMessage.findUnique({ where: { submissionKey }, select: { id: true } });
-    if (existing) return { success: true as const };
+    const existing = await prisma.contactMessage.findUnique({ where: { submissionKey }, select: contactNotificationSelect });
+    if (existing) {
+      await notifyAdmin(existing);
+      return { success: true as const };
+    }
 
     const limit = await consumeRateLimit('contact', await getRequestIp(), 5, 60 * 60);
     if (!limit.allowed) return { success: false, errorCode: 'RATE_LIMIT' as const };
@@ -38,22 +75,27 @@ export async function submitContactMessage(formData: FormData) {
       return { success: false, errorCode: 'INVALID_PHONE' as const };
     }
 
-    await createIdempotently({
-      findExisting: () => prisma.contactMessage.findUnique({ where: { submissionKey }, select: { id: true } }),
+    const saved = await createIdempotently({
+      findExisting: () => prisma.contactMessage.findUnique({ where: { submissionKey }, select: contactNotificationSelect }),
       create: () => prisma.contactMessage.create({
         data: { submissionKey, firstName, lastName, phone, email: email || null, message },
-        select: { id: true },
+        select: contactNotificationSelect,
       }),
       isUniqueConflict: (error) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
     });
+
+    await notifyAdmin(saved.value);
 
     revalidatePath('/admin/contacts');
 
     return { success: true as const };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && submissionKey) {
-      const existing = await prisma.contactMessage.findUnique({ where: { submissionKey }, select: { id: true } });
-      if (existing) return { success: true as const };
+      const existing = await prisma.contactMessage.findUnique({ where: { submissionKey }, select: contactNotificationSelect });
+      if (existing) {
+        await notifyAdmin(existing);
+        return { success: true as const };
+      }
     }
     if (error instanceof z.ZodError) return { success: false, errorCode: 'INTERNAL' as const };
     console.error('Failed to submit contact message:', error);

@@ -157,19 +157,21 @@ model AdminRecoveryCode {
 }
 
 model SiteSettings {
-  id                 String   @id @default("default")
-  adminRecoveryEmail String   @default("sobirjonovdilshodbek1@gmail.com")
-  minimumOrderAmount Float    @default(100)
-  maximumOrderAmount Float    @default(50000)
-  instagramUrl       String?
-  facebookUrl        String?
-  tiktokUrl          String?
-  youtubeUrl         String?
-  whatsappUrl        String?
-  announcementEn     String?
-  announcementFr     String?
-  announcementAr     String?
-  updatedAt          DateTime @updatedAt
+  id                    String   @id @default("default")
+  adminRecoveryEmail    String   @default("sobirjonovdilshodbek1@gmail.com")
+  resendApiKeyEncrypted String?
+  resendFromEmail       String?
+  minimumOrderAmount    Float    @default(100)
+  maximumOrderAmount    Float    @default(50000)
+  instagramUrl          String?
+  facebookUrl           String?
+  tiktokUrl             String?
+  youtubeUrl            String?
+  whatsappUrl           String?
+  announcementEn        String?
+  announcementFr        String?
+  announcementAr        String?
+  updatedAt             DateTime @updatedAt
 }
 
 model RateLimitBucket {
@@ -207,14 +209,15 @@ model FAQ {
 }
 
 model ContactMessage {
-  id            String   @id @default(cuid())
-  submissionKey String?  @unique
-  firstName     String
-  lastName      String
-  phone         String
-  email         String?
-  message       String
-  isRead        Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  submissionKey      String?   @unique
+  firstName          String
+  lastName           String
+  phone              String
+  email              String?
+  message            String
+  isRead             Boolean   @default(false)
+  notificationSentAt DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }

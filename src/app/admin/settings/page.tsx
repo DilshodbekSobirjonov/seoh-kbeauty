@@ -8,6 +8,7 @@ import PasswordChangeForm from './PasswordChangeForm';
 import SocialLinksForm from './SocialLinksForm';
 import AnnouncementForm from './AnnouncementForm';
 import { DEFAULT_ANNOUNCEMENTS } from '@/lib/announcement';
+import EmailDeliveryForm from './EmailDeliveryForm';
 
 function maskEmail(email: string) {
   const [local, domain] = email.split('@');
@@ -22,6 +23,11 @@ export default async function AdminSettingsPage() {
     update: {},
     create: { id: 'default', adminRecoveryEmail: 'sobirjonovdilshodbek1@gmail.com' },
   });
+  const resendFromEmail = settings.resendFromEmail || process.env.RESEND_FROM_EMAIL?.trim().toLowerCase() || '';
+  const hasStoredResendKey = Boolean(settings.resendApiKeyEncrypted);
+  const hasEnvironmentResendKey = Boolean(process.env.RESEND_API_KEY);
+  const resendConfigured = Boolean((hasStoredResendKey || hasEnvironmentResendKey) && resendFromEmail);
+  const resendSource = hasStoredResendKey ? 'Admin settings' : hasEnvironmentResendKey ? 'Railway' : 'Unavailable';
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
@@ -55,6 +61,13 @@ export default async function AdminSettingsPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
+          <EmailDeliveryForm
+            configured={resendConfigured}
+            storedKey={hasStoredResendKey}
+            source={resendSource}
+            fromEmail={resendFromEmail}
+            recipient={maskEmail(settings.adminRecoveryEmail)}
+          />
           <SettingsForm loginEmail={admin.email} recoveryEmail={settings.adminRecoveryEmail} />
           <PasswordChangeForm />
           <OrderLimitsForm minimumOrderAmount={settings.minimumOrderAmount} maximumOrderAmount={settings.maximumOrderAmount} />

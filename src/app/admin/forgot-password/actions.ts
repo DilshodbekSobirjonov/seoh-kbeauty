@@ -132,7 +132,7 @@ export async function requestResetCode(formData: FormData): Promise<RequestCodeR
     });
 
     try {
-      await sendAdminRecoveryCode(email, code);
+      await sendAdminRecoveryCode(email, code, requestKey);
     } catch (error) {
       await prisma.adminRecoveryCode.delete({ where: { id } });
       console.error('Admin recovery email delivery failed:', error);
