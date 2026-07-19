@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import SettingsForm from './SettingsForm';
 import OrderLimitsForm from './OrderLimitsForm';
 import PasswordChangeForm from './PasswordChangeForm';
+import SocialLinksForm from './SocialLinksForm';
 
 function maskEmail(email: string) {
   const [local, domain] = email.split('@');
@@ -55,6 +56,13 @@ export default async function AdminSettingsPage() {
           <SettingsForm loginEmail={admin.email} recoveryEmail={settings.adminRecoveryEmail} />
           <PasswordChangeForm />
           <OrderLimitsForm minimumOrderAmount={settings.minimumOrderAmount} maximumOrderAmount={settings.maximumOrderAmount} />
+          <SocialLinksForm socialLinks={{
+            instagramUrl: settings.instagramUrl,
+            facebookUrl: settings.facebookUrl,
+            tiktokUrl: settings.tiktokUrl,
+            youtubeUrl: settings.youtubeUrl,
+            whatsappUrl: settings.whatsappUrl,
+          }} />
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-24">

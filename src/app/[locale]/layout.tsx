@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma';
 import { DEFAULT_MAXIMUM_ORDER_AMOUNT, DEFAULT_MINIMUM_ORDER_AMOUNT } from '@/lib/order-limits';
 import '../globals.css';
 import type { Metadata } from 'next';
+import type { SocialLinks } from '@/lib/social-links';
 
 export const metadata: Metadata = {
   title: { default: 'SEOH K-Beauty Morocco', template: '%s | SEOH K-Beauty' },
@@ -38,7 +39,15 @@ export default async function LocaleLayout({
     getMessages(),
     prisma.siteSettings.findUnique({
       where: { id: 'default' },
-      select: { minimumOrderAmount: true, maximumOrderAmount: true },
+      select: {
+        minimumOrderAmount: true,
+        maximumOrderAmount: true,
+        instagramUrl: true,
+        facebookUrl: true,
+        tiktokUrl: true,
+        youtubeUrl: true,
+        whatsappUrl: true,
+      },
     }),
   ]);
 
@@ -56,7 +65,13 @@ export default async function LocaleLayout({
               {children}
             </main>
             
-            <Footer />
+            <Footer socialLinks={{
+              instagramUrl: settings?.instagramUrl ?? null,
+              facebookUrl: settings?.facebookUrl ?? null,
+              tiktokUrl: settings?.tiktokUrl ?? null,
+              youtubeUrl: settings?.youtubeUrl ?? null,
+              whatsappUrl: settings?.whatsappUrl ?? null,
+            } satisfies SocialLinks} />
           </CartProvider>
         </NextIntlClientProvider>
       </body>

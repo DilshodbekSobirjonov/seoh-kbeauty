@@ -1,8 +1,9 @@
 ﻿'use client';
 
 import { useTranslations } from 'next-intl';
-import { Mail, Phone, MapPin, Sparkles, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin, Sparkles, MessageCircle } from 'lucide-react';
 import { Link } from '@/i18n/routing';
+import type { SocialLinks } from '@/lib/social-links';
 
 const InstagramIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
@@ -13,8 +14,15 @@ const FacebookIcon = () => (
 const TikTokIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.31 6.31 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
 );
+const WhatsAppIcon = () => <MessageCircle className="h-4 w-4" />;
+const YouTubeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 7.2A3 3 0 0 1 5 4.8C7 4.5 9.3 4.4 12 4.4s5 .1 7 .4a3 3 0 0 1 2.5 2.4c.3 1.4.5 3 .5 4.8s-.2 3.4-.5 4.8a3 3 0 0 1-2.5 2.4c-2 .3-4.3.4-7 .4s-5-.1-7-.4a3 3 0 0 1-2.5-2.4C2.2 15.4 2 13.8 2 12s.2-3.4.5-4.8Z" />
+    <path d="m10 9 5 3-5 3Z" />
+  </svg>
+);
 
-export default function Footer() {
+export default function Footer({ socialLinks }: { socialLinks: SocialLinks }) {
   const t = useTranslations('Index');
 
   const navLinks = [
@@ -25,10 +33,12 @@ export default function Footer() {
   ];
 
   const socials = [
-    { href: 'https://instagram.com/seoh.kbeauty', icon: <InstagramIcon />, label: 'Instagram' },
-    { href: 'https://facebook.com/seoh.kbeauty', icon: <FacebookIcon />, label: 'Facebook' },
-    { href: 'https://tiktok.com/@seoh.kbeauty', icon: <TikTokIcon />, label: 'TikTok' },
-  ];
+    { href: socialLinks.instagramUrl, icon: <InstagramIcon />, label: 'Instagram' },
+    { href: socialLinks.facebookUrl, icon: <FacebookIcon />, label: 'Facebook' },
+    { href: socialLinks.tiktokUrl, icon: <TikTokIcon />, label: 'TikTok' },
+    { href: socialLinks.youtubeUrl, icon: <YouTubeIcon />, label: 'YouTube' },
+    { href: socialLinks.whatsappUrl, icon: <WhatsAppIcon />, label: 'WhatsApp' },
+  ].filter((social): social is typeof social & { href: string } => social.href !== null);
 
   return (
     <footer style={{ background: '#080808', borderTop: '1px solid rgba(201,168,76,0.18)' }}>
@@ -59,20 +69,20 @@ export default function Footer() {
             </p>
 
             {/* Social icons */}
-            <div className="flex gap-2.5 pt-1">
+            {socials.length > 0 && <div className="flex flex-wrap gap-2.5 pt-1" aria-label="Social media links">
               {socials.map(({ href, icon, label }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   aria-label={label}
                   className="w-9 h-9 rounded-xl bg-[#161616] border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.4)] hover:bg-[rgba(201,168,76,0.08)] hover:text-[#C9A84C] transition-all text-[#5A5550] flex items-center justify-center"
                 >
                   {icon}
                 </a>
               ))}
-            </div>
+            </div>}
           </div>
 
           {/* Navigation */}
@@ -142,15 +152,6 @@ export default function Footer() {
               <Link href="/shop" className="inline-flex items-center rounded-xl bg-[#C9A84C] px-4 py-2.5 text-xs font-bold text-black transition hover:bg-[#E8C96A]">
                 {t('shopAll')}
               </Link>
-              <a
-                href="https://seohbeauty.ma"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#252525] px-4 py-2.5 text-xs text-[#9A9590] transition-colors hover:border-[rgba(201,168,76,0.4)] hover:text-[#C9A84C]"
-              >
-                <ExternalLink className="h-3 w-3" />
-                seohbeauty.ma
-              </a>
             </div>
           </div>
         </div>

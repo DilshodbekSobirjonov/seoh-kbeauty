@@ -159,6 +159,11 @@ model SiteSettings {
   adminRecoveryEmail String   @default("sobirjonovdilshodbek1@gmail.com")
   minimumOrderAmount Float    @default(100)
   maximumOrderAmount Float    @default(50000)
+  instagramUrl       String?
+  facebookUrl        String?
+  tiktokUrl          String?
+  youtubeUrl         String?
+  whatsappUrl        String?
   updatedAt          DateTime @updatedAt
 }
 
