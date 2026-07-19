@@ -10,6 +10,7 @@ import AdminActionForm, { type AdminActionState } from '@/components/admin/Admin
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton';
 import PendingIconButton from '@/components/admin/PendingIconButton';
 import { createIdempotently, idempotencyKeySchema } from '@/lib/idempotency';
+import { nextLeadingReviewOrder, parseReviewRating } from '@/lib/reviews';
 
 export default async function AdminTestimonials() {
   await requireAuth();
@@ -25,8 +26,12 @@ export default async function AdminTestimonials() {
       if (existing) return { success: true, message: 'Review published successfully.' };
       const screenshotUrl = String(formData.get('screenshotUrl') || '');
       await validateMediaReferences([screenshotUrl], { kind: 'IMAGE', label: 'the review screenshot' });
-      const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
-      const order = (await prisma.testimonial.aggregate({ _max: { order: true } }))._max.order ?? -1;
+      const rating = parseReviewRating(formData.get('rating'));
+      if (rating === null) {
+        return { error: 'Choose a rating between 1 and 5.' };
+      }
+      const firstOrder = (await prisma.testimonial.aggregate({ _min: { order: true } }))._min.order;
+      const order = nextLeadingReviewOrder(firstOrder);
       await createIdempotently({
         findExisting: () => prisma.testimonial.findUnique({ where: { submissionKey }, select: { id: true } }),
         create: () => prisma.testimonial.create({
@@ -36,7 +41,7 @@ export default async function AdminTestimonials() {
             quote: String(formData.get('quote') || '').trim().slice(0, 1000),
             photoOrVideoUrl: screenshotUrl,
             rating,
-            order: order + 1,
+            order,
             isActive: true,
           },
           select: { id: true },
@@ -68,7 +73,10 @@ export default async function AdminTestimonials() {
         legacyUrls: [current.photoOrVideoUrl],
         label: 'the review screenshot',
       });
-      const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
+      const rating = parseReviewRating(formData.get('rating'));
+      if (rating === null) {
+        return { error: 'Choose a rating between 1 and 5.' };
+      }
 
       await prisma.testimonial.update({
         where: { id },
@@ -81,7 +89,11 @@ export default async function AdminTestimonials() {
       });
 
       if (current.photoOrVideoUrl !== screenshotUrl) {
-        await deleteMediaIfOrphaned(current.photoOrVideoUrl);
+        try {
+          await deleteMediaIfOrphaned(current.photoOrVideoUrl);
+        } catch (cleanupError) {
+          console.error('Old review media cleanup failed after the review was saved:', cleanupError);
+        }
       }
       revalidatePath('/admin/testimonials');
       revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
@@ -99,7 +111,13 @@ export default async function AdminTestimonials() {
     try {
       await requireAuth();
       const review = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
-      await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
+      const result = await prisma.testimonial.updateMany({
+        where: { id, isActive: review.isActive },
+        data: { isActive: !review.isActive },
+      });
+      if (result.count === 0) {
+        return { error: 'This review changed in another session. Refresh and try again.' };
+      }
       revalidatePath('/admin/testimonials');
       revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
       return { success: true, message: review.isActive ? 'Review hidden.' : 'Review published.' };
@@ -115,9 +133,13 @@ export default async function AdminTestimonials() {
     try {
       await requireAuth();
       const review = await prisma.testimonial.delete({ where: { id } });
-      await deleteMediaIfOrphaned(review.photoOrVideoUrl);
       revalidatePath('/admin/testimonials');
       revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+      try {
+        await deleteMediaIfOrphaned(review.photoOrVideoUrl);
+      } catch (cleanupError) {
+        console.error('Review media cleanup failed after the review was deleted:', cleanupError);
+      }
       return { success: true, message: 'Review deleted.' };
     } catch (error) {
       console.error('Delete review failed:', error);

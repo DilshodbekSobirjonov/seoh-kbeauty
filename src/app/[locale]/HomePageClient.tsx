@@ -238,11 +238,13 @@ export default function HomePageClient({ products, testimonials, productVideos, 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
                 {visibleReviews.map((review) => (
                   <article key={review.id} className="review-card group overflow-hidden rounded-xl border border-[#242424] bg-[#161616] p-2 shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)] hover:shadow-[0_18px_42px_rgba(0,0,0,0.36)] sm:rounded-2xl sm:p-3">
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#080808] sm:rounded-xl">
+                    <div className="aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#080808] sm:rounded-xl">
                       <img
                         src={review.photoOrVideoUrl}
                         alt={review.quote || t('reviewAlt', { name: review.name })}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-contain"
                       />
                     </div>
                     <div className="px-0.5 pb-1 pt-3 text-center sm:px-1 sm:pb-2 sm:pt-4">
