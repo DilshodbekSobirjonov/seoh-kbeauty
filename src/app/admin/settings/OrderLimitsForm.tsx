@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2, Save, ShoppingCart } from 'lucide-react';
 import { updateOrderLimits } from './actions';
 
@@ -13,14 +13,22 @@ export default function OrderLimitsForm({
 }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const submittingRef = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPending(true);
     setResult(null);
-    const response = await updateOrderLimits(new FormData(event.currentTarget));
-    setResult(response);
-    setPending(false);
+    try {
+      setResult(await updateOrderLimits(new FormData(event.currentTarget)));
+    } catch {
+      setResult({ success: false, message: 'Unable to update order limits. Please try again.' });
+    } finally {
+      submittingRef.current = false;
+      setPending(false);
+    }
   }
 
   return (
@@ -33,7 +41,7 @@ export default function OrderLimitsForm({
         </div>
       </div>
 
-      {result && <p role="status" className={`rounded-lg border p-3 text-xs ${result.success ? 'border-emerald-900/50 bg-emerald-950/20 text-emerald-400' : 'border-red-900/50 bg-red-950/30 text-red-400'}`}>{result.message}</p>}
+      {result && <p role={result.success ? 'status' : 'alert'} aria-live="polite" className={`rounded-lg border p-3 text-xs ${result.success ? 'border-emerald-900/50 bg-emerald-950/20 text-emerald-400' : 'border-red-900/50 bg-red-950/30 text-red-400'}`}>{result.message}</p>}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>

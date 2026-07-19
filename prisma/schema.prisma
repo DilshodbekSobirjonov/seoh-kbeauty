@@ -109,6 +109,7 @@ model Admin {
 
 model Testimonial {
   id              String   @id @default(cuid())
+  submissionKey   String?  @unique
   name            String
   photoOrVideoUrl String
   quote           String
@@ -140,6 +141,7 @@ model MediaAsset {
 
 model AdminRecoveryCode {
   id          String    @id @default(cuid())
+  requestKey  String?   @unique
   adminId     String
   admin       Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
   email       String
@@ -175,6 +177,8 @@ model RateLimitBucket {
   count     Int      @default(0)
   resetAt   DateTime
   updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }
 
 model ProductVideo {
@@ -203,13 +207,14 @@ model FAQ {
 }
 
 model ContactMessage {
-  id        String   @id @default(cuid())
-  firstName String
-  lastName  String
-  phone     String
-  email     String?
-  message   String
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(cuid())
+  submissionKey String?  @unique
+  firstName     String
+  lastName      String
+  phone         String
+  email         String?
+  message       String
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }

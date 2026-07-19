@@ -3,19 +3,35 @@ import { CheckCircle } from 'lucide-react';
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import PendingIconButton from '@/components/admin/PendingIconButton';
+import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
 
-async function markAsRead(id: string) {
+async function markAsRead(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
   'use server';
-  await requireAuth();
-  await prisma.contactMessage.update({ where: { id }, data: { isRead: true } });
-  revalidatePath('/admin/contacts');
+  void _state; void _formData;
+  try {
+    await requireAuth();
+    await prisma.contactMessage.update({ where: { id }, data: { isRead: true } });
+    revalidatePath('/admin/contacts');
+    return { success: true, message: 'Message marked as read.' };
+  } catch (error) {
+    console.error('Mark contact read failed:', error);
+    return { error: 'Unable to update the message. Refresh and try again.' };
+  }
 }
 
-async function deleteMessage(id: string) {
+async function deleteMessage(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
   'use server';
-  await requireAuth();
-  await prisma.contactMessage.delete({ where: { id } });
-  revalidatePath('/admin/contacts');
+  void _state; void _formData;
+  try {
+    await requireAuth();
+    await prisma.contactMessage.delete({ where: { id } });
+    revalidatePath('/admin/contacts');
+    return { success: true, message: 'Message deleted.' };
+  } catch (error) {
+    console.error('Delete contact failed:', error);
+    return { error: 'Unable to delete the message. Refresh and try again.' };
+  }
 }
 
 export default async function AdminContactsPage() {
@@ -69,13 +85,13 @@ export default async function AdminContactsPage() {
                 <td className="px-6 py-4 whitespace-nowrap text-right">
                   <div className="flex items-center justify-end gap-2">
                     {!msg.isRead && (
-                      <form action={markAsRead.bind(null, msg.id)}>
-                        <button type="submit" className="p-2 text-green-500 hover:bg-green-500/10 rounded-lg transition-colors" title="Marquer comme lu">
+                      <AdminActionForm action={markAsRead.bind(null, msg.id)}>
+                        <PendingIconButton className="p-2 text-green-500 hover:bg-green-500/10 rounded-lg transition-colors" title="Marquer comme lu">
                           <CheckCircle className="h-4 w-4" />
-                        </button>
-                      </form>
+                        </PendingIconButton>
+                      </AdminActionForm>
                     )}
-                    <form action={deleteMessage.bind(null, msg.id)}><ConfirmSubmitButton message="Supprimer définitivement ce message ?" label="Supprimer" /></form>
+                    <AdminActionForm action={deleteMessage.bind(null, msg.id)}><ConfirmSubmitButton message="Supprimer définitivement ce message ?" label="Supprimer" /></AdminActionForm>
                   </div>
                 </td>
               </tr>

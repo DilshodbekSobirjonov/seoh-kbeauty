@@ -23,6 +23,10 @@ type Props = {
   required?: boolean;
 };
 
+function uploadedItemsFrom(urls: string[]): UploadedItem[] {
+  return urls.map((url, index) => ({ id: `existing-${index}`, name: 'Current file', url, progress: 100 }));
+}
+
 function uploadToSignedUrl(url: string, file: File, onProgress: (progress: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -54,9 +58,7 @@ export default function MediaUploadField({
   required = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [items, setItems] = useState<UploadedItem[]>(
-    initialUrls.map((url, index) => ({ id: `existing-${index}`, name: 'Current file', url, progress: 100 })),
-  );
+  const [items, setItems] = useState<UploadedItem[]>(() => uploadedItemsFrom(initialUrls));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,6 +84,19 @@ export default function MediaUploadField({
       }
     };
   }, [uploading]);
+
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+    const resetUpload = () => {
+      setItems(uploadedItemsFrom(initialUrls));
+      setUploading(false);
+      setError(null);
+      if (inputRef.current) inputRef.current.value = '';
+    };
+    form.addEventListener('reset', resetUpload);
+    return () => form.removeEventListener('reset', resetUpload);
+  }, [initialUrls]);
 
   async function uploadFile(file: File) {
     const temporaryId = crypto.randomUUID();

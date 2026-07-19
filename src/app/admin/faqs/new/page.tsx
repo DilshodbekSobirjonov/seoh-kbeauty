@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -8,18 +8,31 @@ import { createFAQ } from '../actions';
 
 export default function NewFAQPage() {
   const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setError(null);
     setIsPending(true);
     const formData = new FormData(e.currentTarget);
     try {
-      await createFAQ(formData);
-      router.push('/admin/faqs');
-      router.refresh();
+      const result = await createFAQ(formData);
+      if (result.success) {
+        router.push('/admin/faqs');
+        router.refresh();
+      } else {
+        setError(result.error);
+        submittingRef.current = false;
+        setIsPending(false);
+      }
     } catch (err) {
       console.error(err);
+      setError('Unable to create the FAQ. Please try again.');
+      submittingRef.current = false;
       setIsPending(false);
     }
   };
@@ -37,6 +50,7 @@ export default function NewFAQPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="bg-zinc-950 border border-zinc-900 rounded-lg p-6 space-y-6 shadow-sm">
+        {error && <p role="alert" className="rounded-lg border border-red-900/50 bg-red-950/30 p-3 text-xs text-red-400">{error}</p>}
         
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-zinc-200 border-b border-zinc-900 pb-2">French Translation</h2>

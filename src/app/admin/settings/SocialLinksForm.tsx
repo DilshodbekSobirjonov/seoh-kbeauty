@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2, Save, Share2 } from 'lucide-react';
 import type { SocialLinks } from '@/lib/social-links';
 import { updateSocialLinks } from './actions';
@@ -16,9 +16,12 @@ const fields = [
 export default function SocialLinksForm({ socialLinks }: { socialLinks: SocialLinks }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const submittingRef = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPending(true);
     setResult(null);
     try {
@@ -26,6 +29,7 @@ export default function SocialLinksForm({ socialLinks }: { socialLinks: SocialLi
     } catch {
       setResult({ success: false, message: 'Unable to update social links. Please try again.' });
     } finally {
+      submittingRef.current = false;
       setPending(false);
     }
   }

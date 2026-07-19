@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2, Save, UserRoundCog } from 'lucide-react';
 import { updateSecuritySettings } from './actions';
 
 export default function SettingsForm({ loginEmail, recoveryEmail }: { loginEmail: string; recoveryEmail: string }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const submittingRef = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     const form = event.currentTarget;
     setPending(true); setResult(null);
     try {
@@ -19,6 +22,7 @@ export default function SettingsForm({ loginEmail, recoveryEmail }: { loginEmail
     } catch {
       setResult({ success: false, message: 'Unable to update account settings. Please try again.' });
     } finally {
+      submittingRef.current = false;
       setPending(false);
     }
   }

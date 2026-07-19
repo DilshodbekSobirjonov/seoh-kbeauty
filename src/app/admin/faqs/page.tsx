@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { deleteFAQ } from './actions';
 import { requireAuth } from '@/lib/auth';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import AdminActionForm from '@/components/admin/AdminActionForm';
 
 export default async function AdminFAQs() {
   await requireAuth();
@@ -51,10 +52,10 @@ export default async function AdminFAQs() {
                     <Link href={`/admin/faqs/${faq.id}`} className="text-xs font-medium text-[#cca43b] hover:text-[#e5c56c] transition-colors">
                       Edit
                     </Link>
-                    <form action={deleteFAQ}>
+                    <AdminActionForm action={deleteFAQ}>
                       <input type="hidden" name="id" value={faq.id} />
                       <ConfirmSubmitButton message="Delete this FAQ?" label="Delete" className="text-xs font-medium text-red-400 hover:text-red-300 transition-colors" />
-                    </form>
+                    </AdminActionForm>
                   </div>
                 </td>
               </tr>

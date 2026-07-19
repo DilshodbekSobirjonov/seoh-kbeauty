@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { submitContactMessage } from '@/app/actions/contact';
 import { useTranslations } from 'next-intl';
 
@@ -9,29 +9,41 @@ export default function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submissionKeyRef = useRef(crypto.randomUUID());
+  const submittingRef = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    const form = e.currentTarget;
     setIsSubmitting(true);
     setError(null);
+    try {
+      const formData = new FormData(form);
+      formData.set('submissionKey', submissionKeyRef.current);
+      const result = await submitContactMessage(formData);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await submitContactMessage(formData);
-
-    if (result.success) {
-      setSuccess(true);
-      (e.target as HTMLFormElement).reset();
-    } else {
-      const errors = {
-        REQUIRED: t('contactRequired'),
-        RATE_LIMIT: t('contactRateLimit'),
-        INVALID_EMAIL: t('contactInvalidEmail'),
-        INVALID_PHONE: t('contactInvalidPhone'),
-        INTERNAL: t('contactError'),
-      } as const;
-      setError(errors[result.errorCode] || t('contactError'));
+      if (result.success) {
+        setSuccess(true);
+        form.reset();
+        submissionKeyRef.current = crypto.randomUUID();
+      } else {
+        const errors = {
+          REQUIRED: t('contactRequired'),
+          RATE_LIMIT: t('contactRateLimit'),
+          INVALID_EMAIL: t('contactInvalidEmail'),
+          INVALID_PHONE: t('contactInvalidPhone'),
+          INTERNAL: t('contactError'),
+        } as const;
+        setError(errors[result.errorCode] || t('contactError'));
+      }
+    } catch {
+      setError(t('contactError'));
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   if (success) {

@@ -3,7 +3,9 @@ import { Eye, EyeOff, Package, Pencil, Plus } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import PendingIconButton from '@/components/admin/PendingIconButton';
 import { archiveOrDeleteProduct, toggleProduct } from './actions';
+import AdminActionForm from '@/components/admin/AdminActionForm';
 
 export default async function AdminProducts() {
   await requireAuth();
@@ -38,8 +40,8 @@ export default async function AdminProducts() {
                 <td className="px-4 py-3"><span className={product.isActive ? 'admin-badge admin-badge-delivered' : 'admin-badge admin-badge-cancelled'}>{product.isActive ? 'Live' : 'Hidden'}</span></td>
                 <td className="px-4 py-3"><div className="flex items-center gap-1">
                   <Link href={`/admin/products/${product.id}/edit`} className="p-2 text-zinc-500 hover:text-[#C9A84C]" title="Edit product"><Pencil className="h-4 w-4" /></Link>
-                  <form action={toggleProduct.bind(null, product.id)}><button className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={product.isActive ? 'Hide product' : 'Publish product'}>{product.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></form>
-                  <form action={archiveOrDeleteProduct.bind(null, product.id)}><ConfirmSubmitButton message={product._count.orderItems ? 'This product has order history and will be archived. Continue?' : 'Permanently delete this product?'} label={product._count.orderItems ? 'Archive' : 'Delete'} /></form>
+                  <AdminActionForm action={toggleProduct.bind(null, product.id)}><PendingIconButton className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={product.isActive ? 'Hide product' : 'Publish product'}>{product.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</PendingIconButton></AdminActionForm>
+                  <AdminActionForm action={archiveOrDeleteProduct.bind(null, product.id)}><ConfirmSubmitButton message={product._count.orderItems ? 'This product has order history and will be archived. Continue?' : 'Permanently delete this product?'} label={product._count.orderItems ? 'Archive' : 'Delete'} /></AdminActionForm>
                 </div></td>
               </tr>
             ))}

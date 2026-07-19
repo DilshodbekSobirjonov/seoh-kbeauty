@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { changeAdminPassword } from './actions';
 
@@ -14,9 +14,12 @@ const passwordRequirements = [
 export default function PasswordChangeForm() {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const submittingRef = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     const form = event.currentTarget;
     setPending(true);
     setResult(null);
@@ -27,6 +30,7 @@ export default function PasswordChangeForm() {
     } catch {
       setResult({ success: false, message: 'Unable to change the password. Please try again.' });
     } finally {
+      submittingRef.current = false;
       setPending(false);
     }
   }

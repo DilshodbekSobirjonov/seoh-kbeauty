@@ -1,5 +1,19 @@
 import nodemailer from 'nodemailer';
 
+export function recipientWasAccepted(accepted: unknown, rejected: unknown, recipient: string) {
+  const normalizedRecipient = recipient.trim().toLowerCase();
+  const normalize = (value: unknown) => {
+    const raw = typeof value === 'object' && value && 'address' in value
+      ? String((value as { address: unknown }).address)
+      : String(value);
+    const bracketed = raw.match(/<([^>]+)>/)?.[1] ?? raw;
+    return bracketed.trim().toLowerCase();
+  };
+  const acceptedAddresses = Array.isArray(accepted) ? accepted.map(normalize) : [];
+  const rejectedAddresses = Array.isArray(rejected) ? rejected.map(normalize) : [];
+  return acceptedAddresses.includes(normalizedRecipient) && !rejectedAddresses.includes(normalizedRecipient);
+}
+
 function getTransport() {
   const host = process.env.SMTP_HOST || 'smtp.gmail.com';
   const user = process.env.SMTP_USER;
@@ -23,12 +37,15 @@ function getTransport() {
     port,
     secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
     auth: user && pass ? { user, pass } : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
 }
 
 export async function sendAdminRecoveryCode(to: string, code: string) {
   const transport = getTransport();
-  await transport.sendMail({
+  const result = await transport.sendMail({
     from: process.env.SMTP_FROM || `SEOH Security <${process.env.SMTP_USER}>`,
     to,
     subject: 'Your SEOH admin recovery code',
@@ -43,4 +60,10 @@ export async function sendAdminRecoveryCode(to: string, code: string) {
       </div>
     `,
   });
+
+  if (!recipientWasAccepted(result.accepted, result.rejected, to)) {
+    throw new Error('The recovery email was not accepted by the mail provider.');
+  }
+
+  return { accepted: true as const };
 }

@@ -7,6 +7,11 @@ export async function consumeRateLimit(
   limit: number,
   windowSeconds: number,
 ) {
+  if (Math.random() < 0.01) {
+    const staleBefore = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    await prisma.rateLimitBucket.deleteMany({ where: { resetAt: { lt: staleBefore } } }).catch(() => undefined);
+  }
+
   const digest = createHash('sha256').update(`${scope}:${identifier}`).digest('hex');
   const key = `${scope}:${digest}`;
   const resetAt = new Date(Date.now() + windowSeconds * 1000);

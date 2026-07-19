@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache';
+import { Prisma } from '@prisma/client';
 import { Eye, EyeOff, MessageSquare, Pencil, Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
@@ -6,6 +7,9 @@ import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } f
 import MediaUploadField from '@/components/admin/MediaUploadField';
 import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
 import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton';
+import PendingIconButton from '@/components/admin/PendingIconButton';
+import { createIdempotently, idempotencyKeySchema } from '@/lib/idempotency';
 
 export default async function AdminTestimonials() {
   await requireAuth();
@@ -13,25 +17,40 @@ export default async function AdminTestimonials() {
 
   async function createReview(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
+    let submissionKey: string | undefined;
     try {
       await requireAuth();
+      submissionKey = idempotencyKeySchema.parse(formData.get('submissionKey'));
+      const existing = await prisma.testimonial.findUnique({ where: { submissionKey }, select: { id: true } });
+      if (existing) return { success: true, message: 'Review published successfully.' };
       const screenshotUrl = String(formData.get('screenshotUrl') || '');
       await validateMediaReferences([screenshotUrl], { kind: 'IMAGE', label: 'the review screenshot' });
       const rating = Math.min(5, Math.max(1, Number(formData.get('rating') || 5)));
-      await prisma.testimonial.create({
-        data: {
-          name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
-          quote: String(formData.get('quote') || '').trim().slice(0, 1000),
-          photoOrVideoUrl: screenshotUrl,
-          rating,
-          order: testimonials.length,
-          isActive: true,
-        },
+      const order = (await prisma.testimonial.aggregate({ _max: { order: true } }))._max.order ?? -1;
+      await createIdempotently({
+        findExisting: () => prisma.testimonial.findUnique({ where: { submissionKey }, select: { id: true } }),
+        create: () => prisma.testimonial.create({
+          data: {
+            submissionKey,
+            name: String(formData.get('name') || 'Verified client').trim().slice(0, 80) || 'Verified client',
+            quote: String(formData.get('quote') || '').trim().slice(0, 1000),
+            photoOrVideoUrl: screenshotUrl,
+            rating,
+            order: order + 1,
+            isActive: true,
+          },
+          select: { id: true },
+        }),
+        isUniqueConflict: (error) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
       });
       revalidatePath('/admin/testimonials');
       revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-      return { success: true };
+      return { success: true, message: 'Review published successfully.' };
     } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && submissionKey) {
+        const existing = await prisma.testimonial.findUnique({ where: { submissionKey }, select: { id: true } });
+        if (existing) return { success: true, message: 'Review published successfully.' };
+      }
       if (error instanceof MediaReferenceError) return { error: error.message };
       console.error('Create review failed:', error);
       return { error: 'Unable to publish the review. Please try again.' };
@@ -66,7 +85,7 @@ export default async function AdminTestimonials() {
       }
       revalidatePath('/admin/testimonials');
       revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
-      return { success: true };
+      return { success: true, message: 'Review changes saved.' };
     } catch (error) {
       if (error instanceof MediaReferenceError) return { error: error.message };
       console.error('Update review failed:', error);
@@ -74,22 +93,36 @@ export default async function AdminTestimonials() {
     }
   }
 
-  async function toggleReview(id: string) {
+  async function toggleReview(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
     'use server';
-    await requireAuth();
-    const review = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
-    await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
-    revalidatePath('/admin/testimonials');
-    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    void _state; void _formData;
+    try {
+      await requireAuth();
+      const review = await prisma.testimonial.findUniqueOrThrow({ where: { id } });
+      await prisma.testimonial.update({ where: { id }, data: { isActive: !review.isActive } });
+      revalidatePath('/admin/testimonials');
+      revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+      return { success: true, message: review.isActive ? 'Review hidden.' : 'Review published.' };
+    } catch (error) {
+      console.error('Toggle review failed:', error);
+      return { error: 'Unable to update the review. Refresh and try again.' };
+    }
   }
 
-  async function deleteReview(id: string) {
+  async function deleteReview(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
     'use server';
-    await requireAuth();
-    const review = await prisma.testimonial.delete({ where: { id } });
-    await deleteMediaIfOrphaned(review.photoOrVideoUrl);
-    revalidatePath('/admin/testimonials');
-    revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+    void _state; void _formData;
+    try {
+      await requireAuth();
+      const review = await prisma.testimonial.delete({ where: { id } });
+      await deleteMediaIfOrphaned(review.photoOrVideoUrl);
+      revalidatePath('/admin/testimonials');
+      revalidatePath('/fr'); revalidatePath('/en'); revalidatePath('/ar');
+      return { success: true, message: 'Review deleted.' };
+    } catch (error) {
+      console.error('Delete review failed:', error);
+      return { error: 'Unable to delete the review. Refresh and try again.' };
+    }
   }
 
   return (
@@ -101,7 +134,7 @@ export default async function AdminTestimonials() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
-          <AdminActionForm action={createReview} className="sticky top-24 space-y-5 rounded-xl border border-zinc-900 bg-zinc-950 p-6">
+          <AdminActionForm action={createReview} submissionKeyName="submissionKey" resetOnSuccess successMessage="Review published successfully." className="sticky top-24 space-y-5 rounded-xl border border-zinc-900 bg-zinc-950 p-6">
             <div>
               <h2 className="text-sm font-semibold text-zinc-100">Add review screenshot</h2>
               <p className="mt-1 text-xs text-zinc-500">Crop or redact personal details before uploading when needed.</p>
@@ -121,7 +154,7 @@ export default async function AdminTestimonials() {
                 {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}
               </select>
             </div>
-            <button className="admin-btn-primary w-full justify-center">Publish review</button>
+            <AdminSubmitButton idleLabel="Publish review" pendingLabel="Publishing…" className="admin-btn-primary w-full justify-center" />
           </AdminActionForm>
         </div>
 
@@ -144,7 +177,7 @@ export default async function AdminTestimonials() {
                     <Pencil className="h-3.5 w-3.5 text-[#C9A84C]" />
                     Edit card and replace picture
                   </summary>
-                  <AdminActionForm action={updateReview.bind(null, review.id)} className="mt-4 space-y-4 border-t border-zinc-900 pt-4">
+                  <AdminActionForm action={updateReview.bind(null, review.id)} successMessage="Review changes saved." className="mt-4 space-y-4 border-t border-zinc-900 pt-4">
                     <MediaUploadField
                       name="screenshotUrl"
                       purpose="review"
@@ -168,17 +201,17 @@ export default async function AdminTestimonials() {
                         {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}
                       </select>
                     </div>
-                    <button className="admin-btn-primary w-full justify-center">Save changes</button>
+                    <AdminSubmitButton idleLabel="Save changes" pendingLabel="Saving…" className="admin-btn-primary w-full justify-center" />
                   </AdminActionForm>
                 </details>
 
                 <div className="flex justify-end gap-2 border-t border-zinc-900 pt-3">
-                  <form action={toggleReview.bind(null, review.id)}>
-                    <button className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={review.isActive ? 'Hide review' : 'Show review'}>
+                  <AdminActionForm action={toggleReview.bind(null, review.id)}>
+                    <PendingIconButton className="p-2 text-zinc-500 hover:text-[#C9A84C]" title={review.isActive ? 'Hide review' : 'Show review'}>
                       {review.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </form>
-                  <form action={deleteReview.bind(null, review.id)}><ConfirmSubmitButton message="Delete this review and its screenshot?" /></form>
+                    </PendingIconButton>
+                  </AdminActionForm>
+                  <AdminActionForm action={deleteReview.bind(null, review.id)}><ConfirmSubmitButton message="Delete this review and its screenshot?" /></AdminActionForm>
                 </div>
               </div>
             </article>

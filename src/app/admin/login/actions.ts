@@ -5,6 +5,9 @@ import bcrypt from 'bcryptjs';
 import { persistAdminSession } from '@/lib/session';
 import { consumeRateLimit } from '@/lib/rate-limit';
 import { getRequestIp } from '@/lib/request';
+import { adminLoginRateLimitTargets } from '@/lib/admin-login';
+
+const DUMMY_PASSWORD_HASH = '$2b$12$w4yTxesO/UXFq1vq/.E9B.XtYLJRe3BRd4Og4KC4DvEsTfx.g1LLW';
 
 export async function login(formData: FormData) {
   const email = String(formData.get('email') || '').trim().toLowerCase();
@@ -12,11 +15,16 @@ export async function login(formData: FormData) {
 
   try {
     const ip = await getRequestIp();
-    const limit = await consumeRateLimit('admin-login', `${email}:${ip}`, 8, 15 * 60);
-    if (!limit.allowed) return { error: 'Too many sign-in attempts. Please wait 15 minutes.' };
+    const targets = adminLoginRateLimitTargets(email, ip);
+    const [accountLimit, ipLimit] = await Promise.all([
+      consumeRateLimit(targets.account.scope, targets.account.identifier, 8, 15 * 60),
+      consumeRateLimit(targets.ip.scope, targets.ip.identifier, 30, 15 * 60),
+    ]);
+    if (!accountLimit.allowed || !ipLimit.allowed) return { error: 'Too many sign-in attempts. Please wait 15 minutes.' };
 
     const admin = await prisma.admin.findUnique({ where: { email } });
     if (!admin) {
+      await bcrypt.compare(password || '', DUMMY_PASSWORD_HASH);
       return { error: 'Invalid email or password. Please verify your credentials.' };
     }
 

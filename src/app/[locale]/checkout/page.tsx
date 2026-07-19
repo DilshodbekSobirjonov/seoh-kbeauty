@@ -21,6 +21,7 @@ export default function CheckoutPage() {
   const [successId, setSuccessId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
+  const submittingRef = useRef(false);
 
   const formatAmount = (amount: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount);
   const amountViolation = getOrderLimitViolation(total, orderLimits);
@@ -30,10 +31,12 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (amountViolation) {
       setError(formatViolation(amountViolation));
       return;
     }
+    submittingRef.current = true;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -58,6 +61,7 @@ export default function CheckoutPage() {
     } catch {
       setError(t('checkoutError'));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

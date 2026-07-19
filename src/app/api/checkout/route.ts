@@ -37,9 +37,6 @@ export async function POST(request: Request) {
       return Response.json({ success: false, error: 'Content-Type must be application/json.' }, { status: 415 });
     }
 
-    const limit = await consumeRateLimit('checkout', requestIp(request), 8, 60 * 60);
-    if (!limit.allowed) return Response.json({ success: false, error: 'Too many orders. Please contact support if you need help.' }, { status: 429 });
-
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > 50_000) {
       return Response.json({ success: false, error: 'Request too large.' }, { status: 413 });
@@ -48,6 +45,9 @@ export async function POST(request: Request) {
     parsedIdempotencyKey = input.idempotencyKey;
     const existing = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existing) return Response.json({ success: true, orderId: existing.id });
+
+    const limit = await consumeRateLimit('checkout', requestIp(request), 8, 60 * 60);
+    if (!limit.allowed) return Response.json({ success: false, error: 'Too many orders. Please contact support if you need help.' }, { status: 429 });
 
     const quantities = new Map<string, number>();
     for (const item of input.items) quantities.set(item.id, (quantities.get(item.id) || 0) + item.quantity);

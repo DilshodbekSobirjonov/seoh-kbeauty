@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, KeyRound, Loader2, Mail } from 'lucide-react';
@@ -12,19 +12,28 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const passwordWasReset = searchParams.get('reset') === 'success';
+  const submittingRef = useRef(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    const form = event.currentTarget;
     setError(null);
     setLoading(true);
-
-    const result = await login(new FormData(event.currentTarget));
-    if (result.error) {
-      setError(result.error);
+    try {
+      const result = await login(new FormData(form));
+      if (result.error) {
+        setError(result.error);
+      } else if (result.success) {
+        router.push('/admin');
+        router.refresh();
+      }
+    } catch {
+      setError('Unable to contact the sign-in service. Check your connection and try again.');
+    } finally {
+      submittingRef.current = false;
       setLoading(false);
-    } else if (result.success) {
-      router.push('/admin');
-      router.refresh();
     }
   }
 

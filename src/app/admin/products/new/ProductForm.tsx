@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -34,6 +34,7 @@ export default function ProductForm({ categories, brands, saveProductAction, pro
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const submittingRef = useRef(false);
 
   // Helper to generate URL-friendly slug
   const handleNameChange = (val: string) => {
@@ -43,6 +44,8 @@ export default function ProductForm({ categories, brands, saveProductAction, pro
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError(null);
     setIsPending(true);
     const formData = new FormData(e.currentTarget);
@@ -53,11 +56,13 @@ export default function ProductForm({ categories, brands, saveProductAction, pro
         router.refresh();
       } else {
         setError(result.error || 'Unable to save the product.');
+        submittingRef.current = false;
         setIsPending(false);
       }
     } catch (err) {
       console.error(err);
       setError('Unable to save the product.');
+      submittingRef.current = false;
       setIsPending(false);
     }
   };

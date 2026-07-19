@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2, Megaphone, Save } from 'lucide-react';
 import type { AnnouncementSettings } from '@/lib/announcement';
 import { updateAnnouncement } from './actions';
@@ -14,9 +14,12 @@ const fields = [
 export default function AnnouncementForm({ announcements }: { announcements: AnnouncementSettings }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const submittingRef = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPending(true);
     setResult(null);
     try {
@@ -24,6 +27,7 @@ export default function AnnouncementForm({ announcements }: { announcements: Ann
     } catch {
       setResult({ success: false, message: 'Unable to update the announcement. Please try again.' });
     } finally {
+      submittingRef.current = false;
       setPending(false);
     }
   }

@@ -2,6 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
 import { ShoppingBag, MapPin, Phone } from 'lucide-react';
+import { z } from 'zod';
+import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
+import AdminSubmitButton from '@/components/admin/AdminSubmitButton';
 
 function getBadgeClass(status: string) {
   const map: Record<string, string> = {
@@ -19,48 +22,58 @@ export default async function AdminOrders() {
     include: { items: { include: { product: true } } }
   });
 
-  async function updateStatus(formData: FormData) {
+  async function updateStatus(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
     'use server';
-    await requireAuth();
-    const id = formData.get('id') as string;
-    const status = formData.get('status') as "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
-    const transitions: Record<string, string[]> = {
-      PENDING: ['CONFIRMED', 'CANCELLED'],
-      CONFIRMED: ['SHIPPED', 'CANCELLED'],
-      SHIPPED: ['DELIVERED'],
-      DELIVERED: [],
-      CANCELLED: [],
-    };
+    try {
+      await requireAuth();
+      const id = z.string().cuid().parse(formData.get('id'));
+      const status = z.enum(['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']).parse(formData.get('status'));
+      const transitions: Record<string, string[]> = {
+        PENDING: ['CONFIRMED', 'CANCELLED'],
+        CONFIRMED: ['SHIPPED', 'CANCELLED'],
+        SHIPPED: ['DELIVERED'],
+        DELIVERED: [],
+        CANCELLED: [],
+      };
 
-    await prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
-      if (order.status === status) return;
-      if (!transitions[order.status]?.includes(status)) throw new Error(`Invalid transition from ${order.status} to ${status}.`);
+      await prisma.$transaction(async (tx) => {
+        const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
+        if (order.status === status) return;
+        if (!transitions[order.status]?.includes(status)) throw new Error(`Invalid transition from ${order.status} to ${status}.`);
 
-      const updated = await tx.order.updateMany({
-        where: {
-          id,
-          status: order.status,
-          ...(status === 'CANCELLED' && !order.stockRestocked ? { stockRestocked: false } : {}),
-        },
-        data: {
-          status,
-          paymentStatus: status === 'DELIVERED' ? 'PAID' : 'UNPAID',
-          deliveredAt: status === 'DELIVERED' ? new Date() : null,
-          cancelledAt: status === 'CANCELLED' ? new Date() : null,
-          stockRestocked: status === 'CANCELLED' ? true : order.stockRestocked,
-        },
-      });
-      if (updated.count !== 1) throw new Error('This order changed in another session. Refresh and try again.');
+        const updated = await tx.order.updateMany({
+          where: {
+            id,
+            status: order.status,
+            ...(status === 'CANCELLED' && !order.stockRestocked ? { stockRestocked: false } : {}),
+          },
+          data: {
+            status,
+            paymentStatus: status === 'DELIVERED' ? 'PAID' : 'UNPAID',
+            deliveredAt: status === 'DELIVERED' ? new Date() : null,
+            cancelledAt: status === 'CANCELLED' ? new Date() : null,
+            stockRestocked: status === 'CANCELLED' ? true : order.stockRestocked,
+          },
+        });
+        if (updated.count !== 1) throw new Error('This order changed in another session. Refresh and try again.');
 
-      if (status === 'CANCELLED' && !order.stockRestocked) {
-        for (const item of order.items) {
-          await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+        if (status === 'CANCELLED' && !order.stockRestocked) {
+          for (const item of order.items) {
+            await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+          }
         }
+      });
+      revalidatePath('/admin/orders');
+      revalidatePath('/admin');
+      return { success: true, message: 'Order status updated.' };
+    } catch (error) {
+      if (error instanceof z.ZodError) return { error: 'Invalid order status request.' };
+      if (error instanceof Error && (error.message.startsWith('Invalid transition') || error.message.startsWith('This order changed'))) {
+        return { error: error.message };
       }
-    });
-    revalidatePath('/admin/orders');
-    revalidatePath('/admin');
+      console.error('Order status update failed:', error);
+      return { error: 'Unable to update this order. Refresh and try again.' };
+    }
   }
 
   return (
@@ -126,7 +139,7 @@ export default async function AdminOrders() {
 
                 {/* Status + Form */}
                 <td className="px-4 py-4">
-                  <form action={updateStatus} className="flex flex-col gap-2">
+                  <AdminActionForm action={updateStatus} successMessage="Order status updated." className="flex flex-col gap-2">
                     <input type="hidden" name="id" value={order.id} />
                     <span className={getBadgeClass(order.status)}>{order.status}</span>
                     <div className="flex items-center gap-2 mt-1">
@@ -151,9 +164,9 @@ export default async function AdminOrders() {
                           <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
                         </div>
                       </div>
-                      <button type="submit" className="admin-btn-ghost text-[9px] py-1.5 px-2.5">Save</button>
+                      <AdminSubmitButton idleLabel="Save" pendingLabel="Saving…" className="admin-btn-ghost text-[9px] py-1.5 px-2.5" />
                     </div>
-                  </form>
+                  </AdminActionForm>
                 </td>
               </tr>
             ))}

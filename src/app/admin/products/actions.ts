@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { deleteMediaIfOrphaned, MediaReferenceError, validateMediaReferences } from '@/lib/media';
 import { slugPattern } from '@/lib/slug';
+import type { AdminActionState } from '@/components/admin/AdminActionForm';
 
 const productSchema = z.object({
   name: z.string().trim().min(2).max(160),
@@ -82,30 +83,44 @@ export async function updateProduct(id: string, formData: FormData) {
   }
 }
 
-export async function toggleProduct(id: string) {
-  await requireAuth();
-  const product = await prisma.product.findUniqueOrThrow({ where: { id } });
-  await prisma.product.update({ where: { id }, data: { isActive: !product.isActive } });
-  refreshProducts();
+export async function toggleProduct(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  void _state; void _formData;
+  try {
+    await requireAuth();
+    const product = await prisma.product.findUniqueOrThrow({ where: { id } });
+    await prisma.product.update({ where: { id }, data: { isActive: !product.isActive } });
+    refreshProducts();
+    return { success: true, message: product.isActive ? 'Product hidden.' : 'Product published.' };
+  } catch (error) {
+    console.error('Toggle product failed:', error);
+    return { error: 'Unable to update the product. Refresh and try again.' };
+  }
 }
 
-export async function archiveOrDeleteProduct(id: string) {
-  await requireAuth();
-  const product = await prisma.product.findUniqueOrThrow({
-    where: { id },
-    include: {
-      productVideos: { select: { videoUrl: true } },
-      _count: { select: { orderItems: true } },
-    },
-  });
-  if (product._count.orderItems > 0) {
-    await prisma.product.update({ where: { id }, data: { isActive: false } });
-  } else {
-    await prisma.product.delete({ where: { id } });
-    await Promise.all([
-      ...product.images,
-      ...product.productVideos.map((video) => video.videoUrl),
-    ].map(deleteMediaIfOrphaned));
+export async function archiveOrDeleteProduct(id: string, _state: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  void _state; void _formData;
+  try {
+    await requireAuth();
+    const product = await prisma.product.findUniqueOrThrow({
+      where: { id },
+      include: {
+        productVideos: { select: { videoUrl: true } },
+        _count: { select: { orderItems: true } },
+      },
+    });
+    if (product._count.orderItems > 0) {
+      await prisma.product.update({ where: { id }, data: { isActive: false } });
+    } else {
+      await prisma.product.delete({ where: { id } });
+      await Promise.all([
+        ...product.images,
+        ...product.productVideos.map((video) => video.videoUrl),
+      ].map(deleteMediaIfOrphaned));
+    }
+    refreshProducts();
+    return { success: true, message: product._count.orderItems > 0 ? 'Product archived.' : 'Product deleted.' };
+  } catch (error) {
+    console.error('Archive or delete product failed:', error);
+    return { error: 'Unable to remove the product. Refresh and try again.' };
   }
-  refreshProducts();
 }
