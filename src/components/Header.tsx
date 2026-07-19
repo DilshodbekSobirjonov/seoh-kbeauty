@@ -81,7 +81,7 @@ export default function Header({ announcement }: { announcement?: string | null 
   return (
     <>
       {/* ─────────── HEADER SHELL ─────────── */}
-      <header className="sticky top-0 z-50 border-b border-[rgba(201,168,76,0.15)] bg-[#080808] shadow-[0_8px_28px_rgba(0,0,0,0.2)] md:bg-[#080808]/92 md:backdrop-blur-sm">
+      <header className="storefront-glass-nav sticky top-0 z-50 border-b border-[rgba(201,168,76,0.15)] shadow-[0_8px_28px_rgba(0,0,0,0.28)]">
         {/* Announcement Banner */}
         <div className="flex min-h-8 items-center justify-center overflow-hidden bg-gradient-to-r from-[#C9A84C] via-[#E8C96A] to-[#C9A84C] px-4 py-1.5 text-center text-[#080808]">
           <p className="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] uppercase leading-relaxed">
@@ -171,7 +171,7 @@ export default function Header({ announcement }: { announcement?: string | null 
                   <span>{locale}</span>
                 </button>
                 {langDropdownOpen && (
-                  <div className="animate-slide-down absolute right-0 mt-2 w-40 rounded-xl shadow-2xl glass-dark ring-1 ring-black/20 z-50 overflow-hidden">
+                  <div className="storefront-glass-nav animate-slide-down absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-xl shadow-2xl ring-1 ring-black/20">
                     {[
                       { code: 'fr', label: 'Français', flag: '🇲🇦' },
                       { code: 'en', label: 'English',  flag: '🇬🇧' },
@@ -220,7 +220,7 @@ export default function Header({ announcement }: { announcement?: string | null 
       >
 
           {/* Drawer panel — slides in from left */}
-          <div className="animate-mobile-drawer absolute right-0 top-0 flex h-[100dvh] w-[84vw] max-w-xs flex-col border-l border-[#242424] bg-[#0B0B0B] shadow-2xl">
+          <div className="storefront-glass-drawer animate-mobile-drawer absolute right-0 top-0 flex h-[100dvh] w-[84vw] max-w-xs flex-col border-l border-[#242424] shadow-2xl">
             {/* Drawer Header */}
             <div className="flex items-center justify-between p-5 border-b border-[#1E1E1E]">
               <div>

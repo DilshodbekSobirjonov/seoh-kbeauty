@@ -178,9 +178,9 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
               <div className="gold-divider mx-auto" />
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-3 sm:gap-6">
+            <div className="mobile-video-rail -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0">
               {visibleVideos.map((video, index) => (
-                <article key={video.id} className="group mx-auto w-full max-w-[340px] overflow-hidden rounded-[20px] border border-[#242424] bg-[#080808] shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.4)]">
+                <article key={video.id} className="group w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[20px] border border-[#242424] bg-[#080808] shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.4)] sm:mx-auto sm:w-full sm:max-w-[340px]">
                   <div className="relative aspect-[9/16] overflow-hidden bg-black">
                     <ViewportVideo
                       src={video.videoUrl}
