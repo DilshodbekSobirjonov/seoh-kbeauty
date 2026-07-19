@@ -4,8 +4,17 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    return Response.json({ status: 'ok' }, { headers: { 'Cache-Control': 'no-store' } });
+    await Promise.all([
+      prisma.$queryRaw`SELECT 1`,
+      prisma.siteSettings.findUnique({
+        where: { id: 'default' },
+        select: { resendApiKeyEncrypted: true, resendFromEmail: true },
+      }),
+    ]);
+    return Response.json({
+      status: 'ok',
+      version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) || 'local',
+    }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return Response.json({ status: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
