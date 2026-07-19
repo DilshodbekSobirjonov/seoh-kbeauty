@@ -10,6 +10,9 @@ export async function GET() {
         where: { id: 'default' },
         select: { resendApiKeyEncrypted: true, resendFromEmail: true },
       }),
+      prisma.productVideo.findFirst({
+        select: { submissionKey: true, productId: true },
+      }),
     ]);
     return Response.json({
       status: 'ok',

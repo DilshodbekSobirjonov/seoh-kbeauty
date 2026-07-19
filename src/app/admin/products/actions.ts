@@ -104,7 +104,6 @@ export async function archiveOrDeleteProduct(id: string, _state: AdminActionStat
     const product = await prisma.product.findUniqueOrThrow({
       where: { id },
       include: {
-        productVideos: { select: { videoUrl: true } },
         _count: { select: { orderItems: true } },
       },
     });
@@ -112,10 +111,7 @@ export async function archiveOrDeleteProduct(id: string, _state: AdminActionStat
       await prisma.product.update({ where: { id }, data: { isActive: false } });
     } else {
       await prisma.product.delete({ where: { id } });
-      await Promise.all([
-        ...product.images,
-        ...product.productVideos.map((video) => video.videoUrl),
-      ].map(deleteMediaIfOrphaned));
+      await Promise.all(product.images.map(deleteMediaIfOrphaned));
     }
     refreshProducts();
     return { success: true, message: product._count.orderItems > 0 ? 'Product archived.' : 'Product deleted.' };

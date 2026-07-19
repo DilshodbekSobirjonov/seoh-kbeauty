@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
+import { VIDEOS_PER_PAGE } from '@/lib/videos';
 import {
   ArrowRight, Volume2, VolumeX, Star,
   Package, Truck, CreditCard, Headphones, ChevronDown
@@ -11,12 +12,12 @@ import {
 
 interface Product { id: string; name: string; price: number; images: string[]; skinConcern?: string | null; category: { slug: string }; slug: string; stock: number; }
 interface Testimonial { id: string; name: string; quote: string; photoOrVideoUrl: string; rating: number }
-interface ProductVideo { id: string; videoUrl: string; product?: Product }
+interface BeautyVideo { id: string; videoUrl: string }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
 const REVIEWS_PER_PAGE = 12;
 
-function ViewportVideo({ src, muted, className }: { src: string; muted: boolean; className: string }) {
+function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; muted: boolean; className: string; ariaLabel: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -36,12 +37,12 @@ function ViewportVideo({ src, muted, className }: { src: string; muted: boolean;
       observer.disconnect();
       video.pause();
     };
-  }, []);
+  }, [src]);
 
-  return <video ref={videoRef} src={src} loop muted={muted} playsInline preload="metadata" className={className} />;
+  return <video ref={videoRef} src={src} loop muted={muted} playsInline preload="metadata" aria-label={ariaLabel} className={className} />;
 }
 
-export default function HomePageClient({ products, testimonials, productVideos, faqs }: { products: Product[], testimonials: Testimonial[], productVideos: ProductVideo[], faqs: FAQ[] }) {
+export default function HomePageClient({ products, testimonials, beautyVideos, faqs }: { products: Product[], testimonials: Testimonial[], beautyVideos: BeautyVideo[], faqs: FAQ[] }) {
   const t = useTranslations('Index');
   const locale = useLocale();
 
@@ -51,11 +52,14 @@ export default function HomePageClient({ products, testimonials, productVideos, 
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [videoWithSound, setVideoWithSound] = useState<string | null>(null);
+  const [visibleVideoCount, setVisibleVideoCount] = useState(VIDEOS_PER_PAGE);
   const [visibleReviewCount, setVisibleReviewCount] = useState(REVIEWS_PER_PAGE);
 
   const featuredProducts = products.slice(0, 4);
   const visibleReviews = testimonials.slice(0, visibleReviewCount);
   const hasMoreReviews = visibleReviewCount < testimonials.length;
+  const visibleVideos = beautyVideos.slice(0, visibleVideoCount);
+  const hasMoreVideos = visibleVideoCount < beautyVideos.length;
 
   const getTrustItems = () => [
     { icon: Package, label: t('trustAuthentic'), sub: t('trustFromKorea') },
@@ -158,6 +162,57 @@ export default function HomePageClient({ products, testimonials, productVideos, 
           </div>
         </div>
       </div>
+
+      {/* BEAUTY IN MOTION — standalone vertical videos managed from Admin */}
+      {beautyVideos.length > 0 && (
+        <section className="border-b border-[#1E1E1E] bg-[#0E0E0E] py-16 sm:py-24">
+          <div className="container-seoh">
+            <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+              <span className="section-label">{t('videoEyebrow')}</span>
+              <h2 className="mt-2 font-serif text-3xl font-bold text-[#F2EDE4] sm:text-4xl">{t('ugcTitle')}</h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#77716B]">{t('ugcSub')}</p>
+              <div className="gold-divider mx-auto" />
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-3 sm:gap-6">
+              {visibleVideos.map((video, index) => (
+                <article key={video.id} className="group mx-auto w-full max-w-[340px] overflow-hidden rounded-[20px] border border-[#242424] bg-[#080808] shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.4)]">
+                  <div className="relative aspect-[9/16] overflow-hidden bg-black">
+                    <ViewportVideo
+                      src={video.videoUrl}
+                      muted={videoWithSound !== video.id}
+                      ariaLabel={t('beautyVideoLabel', { number: index + 1 })}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/65 to-transparent" />
+                    <button
+                      type="button"
+                      onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}
+                      aria-label={videoWithSound === video.id ? t('muteVideo') : t('unmuteVideo')}
+                      className="absolute end-3 top-3 rounded-full border border-white/10 bg-black/60 p-2.5 backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A]"
+                    >
+                      {videoWithSound === video.id ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white" />}
+                    </button>
+                    <span className="absolute bottom-4 start-4 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#E8C96A]">SEOH · K-Beauty</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {hasMoreVideos && (
+              <div className="mt-9 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleVideoCount((count) => Math.min(count + VIDEOS_PER_PAGE, beautyVideos.length))}
+                  className="rounded-full border border-[rgba(201,168,76,0.45)] px-6 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9A84C] transition-colors hover:bg-[#C9A84C] hover:text-[#080808] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E]"
+                >
+                  {t('viewMoreVideos')}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* CATEGORY SPOTLIGHTS */}
       <section className="container-seoh py-16 sm:py-24">
@@ -285,50 +340,6 @@ export default function HomePageClient({ products, testimonials, productVideos, 
           )}
         </div>
       </section>
-
-      {/* UGC VIDEOS */}
-      {productVideos.length > 0 && (
-        <section className="py-16 sm:py-24" style={{ background: 'var(--black-surface)', borderTop: '1px solid var(--black-border)' }}>
-          <div className="container-seoh">
-            <div className="text-center mb-10">
-              <div className="flex items-center justify-center gap-1.5 mb-2">
-                {[1, 2, 3, 4, 5].map(s => <Star key={s} className="h-4 w-4 text-[#E8C96A] fill-current" />)}
-                <span className="text-xs font-mono font-bold text-[#E8C96A] ml-1 uppercase tracking-wider">{t('authenticRituals')} · {productVideos.length} {t('videosLabel')}</span>
-              </div>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#F2EDE4]">{t('ugcTitle')}</h2>
-            </div>
-            
-            <div className="flex overflow-x-auto lg:grid lg:grid-cols-4 gap-4 pb-6 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
-              {productVideos.map((video) => (
-                <div key={video.id} className="w-[280px] lg:w-auto flex-shrink-0 bg-[#080808] rounded-[20px] shadow-2xl overflow-hidden flex flex-col group border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.3)] transition-all">
-                  <div className="relative aspect-[9/16] bg-black overflow-hidden">
-                    <ViewportVideo src={video.videoUrl} muted={videoWithSound !== video.id} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <button
-                      type="button"
-                      onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}
-                      aria-label={videoWithSound === video.id ? t('muteVideo') : t('unmuteVideo')}
-                      className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm p-2 rounded-full border border-[#1E1E1E] cursor-pointer hover:bg-black/80 transition-colors"
-                    >
-                      {videoWithSound === video.id ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white" />}
-                    </button>
-                  </div>
-                  {video.product && (
-                    <Link href={`/product/${video.product.slug}`} className="p-4 cursor-pointer bg-[#080808] hover:bg-[#161616] transition-colors flex items-center gap-3 border-t border-[#1E1E1E]">
-                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#1E1E1E] flex-shrink-0 border border-[#2A2A2A]">
-                        {video.product.images?.[0] ? <img src={video.product.images[0]} alt={video.product.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-[8px] font-mono text-[#5A5550]">SEOH</div>}
-                      </div>
-                      <div className="flex-grow min-w-0">
-                        <h4 className="text-sm font-serif font-bold text-[#F2EDE4] truncate group-hover:text-[#C9A84C] transition-colors">{video.product.name}</h4>
-                        <p className="text-xs font-mono font-bold text-[#E8C96A] mt-0.5">{video.product.price.toFixed(2)} MAD</p>
-                      </div>
-                    </Link>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* FAQ ACCORDION */}
       <section style={{ borderTop: '1px solid var(--black-border)' }} className="py-16 sm:py-24">
