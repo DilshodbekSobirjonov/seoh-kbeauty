@@ -210,29 +210,29 @@ export default function HomePageClient({ products, testimonials, productVideos, 
           </div>
           {visibleReviews.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
                 {visibleReviews.map((review) => (
-                  <article key={review.id} className="review-card group overflow-hidden rounded-2xl border border-[#242424] bg-[#161616] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.25)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#080808]">
+                  <article key={review.id} className="review-card group overflow-hidden rounded-xl border border-[#242424] bg-[#161616] p-2 shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)] hover:shadow-[0_18px_42px_rgba(0,0,0,0.36)] sm:rounded-2xl sm:p-3">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#080808] sm:rounded-xl">
                       <img
                         src={review.photoOrVideoUrl}
                         alt={review.quote || t('reviewAlt', { name: review.name })}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </div>
-                    <div className="px-1 pb-2 pt-4 text-center">
-                      <div className="mb-2 flex items-center justify-center gap-0.5" aria-label={`${review.rating} / 5`}>
+                    <div className="px-0.5 pb-1 pt-3 text-center sm:px-1 sm:pb-2 sm:pt-4">
+                      <div className="mb-1.5 flex items-center justify-center gap-px sm:mb-2 sm:gap-0.5" aria-label={`${review.rating} / 5`}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             aria-hidden="true"
-                            className={`h-3.5 w-3.5 ${star <= review.rating ? 'fill-[#C9A84C] text-[#C9A84C]' : 'fill-transparent text-[#3A3A38]'}`}
+                            className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${star <= review.rating ? 'fill-[#C9A84C] text-[#C9A84C]' : 'fill-transparent text-[#3A3A38]'}`}
                           />
                         ))}
                       </div>
-                      <h3 className="text-xs font-semibold text-[#E8C96A]">{review.name}</h3>
+                      <h3 className="text-[10px] font-semibold leading-tight text-[#E8C96A] sm:text-xs">{review.name}</h3>
                       {review.quote && (
-                        <p className="mt-3 line-clamp-4 text-left text-xs leading-relaxed text-[#9A9590]">{review.quote}</p>
+                        <p className="mt-2 line-clamp-3 text-left text-[10px] leading-relaxed text-[#9A9590] sm:mt-3 sm:text-xs">{review.quote}</p>
                       )}
                     </div>
                   </article>
