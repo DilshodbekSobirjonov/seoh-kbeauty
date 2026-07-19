@@ -13,7 +13,7 @@ const navItems = [
   { href: '/admin/orders',        icon: ShoppingBag,     label: 'Orders'       },
   { href: '/admin/testimonials',  icon: MessageSquare,   label: 'Reviews'      },
   { href: '/admin/videos',        icon: Video,           label: 'Videos'       },
-  { href: '/admin/faqs',          icon: HelpCircle,      label: 'FAQs'         },
+  { href: '/admin/faqs',          icon: HelpCircle,      label: 'Related'      },
   { href: '/admin/contacts',      icon: Mail,            label: 'Messages'     },
   { href: '/admin/settings',      icon: Settings,        label: 'Settings'     },
 ];

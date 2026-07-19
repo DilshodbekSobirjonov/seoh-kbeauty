@@ -5,9 +5,6 @@ import { prisma } from '@/lib/prisma';
 import SettingsForm from './SettingsForm';
 import OrderLimitsForm from './OrderLimitsForm';
 import PasswordChangeForm from './PasswordChangeForm';
-import SocialLinksForm from './SocialLinksForm';
-import AnnouncementForm from './AnnouncementForm';
-import { DEFAULT_ANNOUNCEMENTS } from '@/lib/announcement';
 import EmailDeliveryForm from './EmailDeliveryForm';
 
 function maskEmail(email: string) {
@@ -71,18 +68,6 @@ export default async function AdminSettingsPage() {
           <SettingsForm loginEmail={admin.email} recoveryEmail={settings.adminRecoveryEmail} />
           <PasswordChangeForm />
           <OrderLimitsForm minimumOrderAmount={settings.minimumOrderAmount} maximumOrderAmount={settings.maximumOrderAmount} />
-          <SocialLinksForm socialLinks={{
-            instagramUrl: settings.instagramUrl,
-            facebookUrl: settings.facebookUrl,
-            tiktokUrl: settings.tiktokUrl,
-            youtubeUrl: settings.youtubeUrl,
-            whatsappUrl: settings.whatsappUrl,
-          }} />
-          <AnnouncementForm announcements={{
-            announcementEn: settings.announcementEn ?? DEFAULT_ANNOUNCEMENTS.en,
-            announcementFr: settings.announcementFr ?? DEFAULT_ANNOUNCEMENTS.fr,
-            announcementAr: settings.announcementAr ?? DEFAULT_ANNOUNCEMENTS.ar,
-          }} />
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-24">

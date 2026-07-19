@@ -1,25 +1,41 @@
-﻿import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
-import { ShoppingBag, MapPin, Phone } from 'lucide-react';
+import { Archive, CheckCircle2, MapPin, Phone, ShoppingBag } from 'lucide-react';
 import { z } from 'zod';
 import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
 import AdminSubmitButton from '@/components/admin/AdminSubmitButton';
+import ConfirmSubmitButton from '@/components/admin/ConfirmSubmitButton';
+import {
+  ORDER_STATUSES,
+  canTransitionOrderStatus,
+  isOrderHistoryStatus,
+  isPendingOrder,
+  type OrderStatus,
+} from '@/lib/order-workflow';
 
 function getBadgeClass(status: string) {
   const map: Record<string, string> = {
-    PENDING: 'admin-badge-pending', CONFIRMED: 'admin-badge-confirmed',
-    SHIPPED: 'admin-badge-shipped', DELIVERED: 'admin-badge-delivered',
+    PENDING: 'admin-badge-pending',
+    CONFIRMED: 'admin-badge-confirmed',
+    SHIPPED: 'admin-badge-shipped',
+    DELIVERED: 'admin-badge-delivered',
     CANCELLED: 'admin-badge-cancelled',
   };
-  return 'admin-badge ' + (map[status] ?? 'admin-badge-pending');
+  return `admin-badge ${map[status] ?? 'admin-badge-pending'}`;
+}
+
+function getActionCopy(status: OrderStatus) {
+  if (status === 'CONFIRMED') return { next: 'SHIPPED' as const, idle: 'Mark shipped', pending: 'Updating…' };
+  if (status === 'SHIPPED') return { next: 'DELIVERED' as const, idle: 'Mark delivered', pending: 'Updating…' };
+  return null;
 }
 
 export default async function AdminOrders() {
   await requireAuth();
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
-    include: { items: { include: { product: true } } }
+    include: { items: { include: { product: true } } },
   });
 
   async function updateStatus(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
@@ -27,24 +43,20 @@ export default async function AdminOrders() {
     try {
       await requireAuth();
       const id = z.string().cuid().parse(formData.get('id'));
-      const status = z.enum(['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']).parse(formData.get('status'));
-      const transitions: Record<string, string[]> = {
-        PENDING: ['CONFIRMED', 'CANCELLED'],
-        CONFIRMED: ['SHIPPED', 'CANCELLED'],
-        SHIPPED: ['DELIVERED'],
-        DELIVERED: [],
-        CANCELLED: [],
-      };
+      const status = z.enum(ORDER_STATUSES).parse(formData.get('status'));
 
       await prisma.$transaction(async (tx) => {
         const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
-        if (order.status === status) return;
-        if (!transitions[order.status]?.includes(status)) throw new Error(`Invalid transition from ${order.status} to ${status}.`);
+        const currentStatus = z.enum(ORDER_STATUSES).parse(order.status);
+        if (currentStatus === status) return;
+        if (!canTransitionOrderStatus(currentStatus, status)) {
+          throw new Error(`Invalid transition from ${currentStatus} to ${status}.`);
+        }
 
         const updated = await tx.order.updateMany({
           where: {
             id,
-            status: order.status,
+            status: currentStatus,
             ...(status === 'CANCELLED' && !order.stockRestocked ? { stockRestocked: false } : {}),
           },
           data: {
@@ -59,13 +71,19 @@ export default async function AdminOrders() {
 
         if (status === 'CANCELLED' && !order.stockRestocked) {
           for (const item of order.items) {
-            await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+            await tx.product.update({
+              where: { id: item.productId },
+              data: { stock: { increment: item.quantity } },
+            });
           }
         }
       });
       revalidatePath('/admin/orders');
       revalidatePath('/admin');
-      return { success: true, message: 'Order status updated.' };
+      return {
+        success: true,
+        message: status === 'CONFIRMED' ? 'Order confirmed and moved to history.' : 'Order status updated.',
+      };
     } catch (error) {
       if (error instanceof z.ZodError) return { error: 'Invalid order status request.' };
       if (error instanceof Error && (error.message.startsWith('Invalid transition') || error.message.startsWith('This order changed'))) {
@@ -76,109 +94,161 @@ export default async function AdminOrders() {
     }
   }
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-6 lg:space-y-8">
-      {/* Header */}
-      <div style={{ borderBottom: '1px solid var(--black-border)', paddingBottom: '20px' }}>
-        <h1 className="text-xl lg:text-2xl font-semibold text-[#F2EDE4] tracking-tight">Orders</h1>
-        <p className="text-xs text-[#5A5550] mt-1 font-mono">{orders.length} orders total</p>
-      </div>
+  const pendingOrders = orders.filter((order) => isPendingOrder(order.status as OrderStatus));
+  const historyOrders = orders.filter((order) => isOrderHistoryStatus(order.status as OrderStatus));
 
-      {/* Orders Table */}
-      <div className="admin-card overflow-hidden overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[700px]">
+  function renderOrdersTable(displayedOrders: typeof orders, emptyMessage: string) {
+    if (displayedOrders.length === 0) {
+      return (
+        <div className="p-10 text-center">
+          <ShoppingBag className="mx-auto mb-3 h-9 w-9 text-[#3A3A38]" />
+          <p className="font-mono text-[10px] uppercase tracking-widest text-[#5A5550]">{emptyMessage}</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--black-border)', background: 'var(--black-surface)' }}>
-              {['Order', 'Customer', 'Items', 'Total', 'Status & Action'].map(h => (
-                <th key={h} className="px-4 py-3 text-[9px] font-mono uppercase tracking-[0.15em] text-[#3A3A38] font-semibold">{h}</th>
+            <tr className="border-b border-[#1E1E1E] bg-[#101010]">
+              {['Order', 'Customer', 'Items', 'Total', 'Status & action'].map((heading) => (
+                <th key={heading} className="px-4 py-3 text-[9px] font-semibold uppercase tracking-[0.15em] text-[#5A5550]">
+                  {heading}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {orders.map(order => (
-              <tr key={order.id} className="admin-table-row" style={{ borderTop: '1px solid var(--black-border)' }}>
-                {/* Order ID + Date */}
-                <td className="px-4 py-4">
-                  <p className="font-mono text-xs text-[#C9A84C] font-bold">#{order.id.slice(-8).toUpperCase()}</p>
-                  <p className="text-[10px] text-[#5A5550] font-mono mt-0.5">
-                    {order.createdAt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </p>
-                </td>
-
-                {/* Customer */}
-                <td className="px-4 py-4">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-[rgba(201,168,76,0.12)] border border-[rgba(201,168,76,0.2)] flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <span className="text-[10px] font-bold text-[#C9A84C] font-mono">{order.customerName?.[0]?.toUpperCase()}</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-[#F2EDE4]">{order.customerName}</p>
-                      <p className="text-[10px] font-mono text-[#5A5550] mt-0.5 flex items-center gap-1">
-                        <Phone className="h-2.5 w-2.5" />{order.customerPhone}
-                      </p>
-                      {order.city && (
-                        <p className="text-[10px] font-mono text-[#3A3A38] flex items-center gap-1">
-                          <MapPin className="h-2.5 w-2.5" />{order.city}
+            {displayedOrders.map((order) => {
+              const status = order.status as OrderStatus;
+              const actionCopy = getActionCopy(status);
+              return (
+                <tr key={order.id} className="admin-table-row border-t border-[#1E1E1E]">
+                  <td className="px-4 py-4 align-top">
+                    <p className="font-mono text-xs font-bold text-[#C9A84C]">#{order.id.slice(-8).toUpperCase()}</p>
+                    <p className="mt-0.5 font-mono text-[10px] text-[#5A5550]">
+                      {order.createdAt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </p>
+                  </td>
+                  <td className="px-4 py-4 align-top">
+                    <div className="flex items-start gap-2.5">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[rgba(201,168,76,0.2)] bg-[rgba(201,168,76,0.12)]">
+                        <span className="font-mono text-[10px] font-bold text-[#C9A84C]">{order.customerName?.[0]?.toUpperCase()}</span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-[#F2EDE4]">{order.customerName}</p>
+                        <p className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-[#5A5550]">
+                          <Phone className="h-2.5 w-2.5" />{order.customerPhone}
                         </p>
+                        {order.city && (
+                          <p className="flex items-center gap-1 font-mono text-[10px] text-[#3A3A38]">
+                            <MapPin className="h-2.5 w-2.5" />{order.city}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="max-w-[210px] px-4 py-4 align-top">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-[#77716B]">
+                      {order.items.map((item) => `${item.quantity}x ${item.product.name}`).join(', ')}
+                    </p>
+                  </td>
+                  <td className="px-4 py-4 align-top font-mono text-sm font-bold text-[#C9A84C]">
+                    {Number(order.totalAmount).toFixed(2)} MAD
+                  </td>
+                  <td className="px-4 py-4 align-top">
+                    <div className="flex min-w-[180px] flex-col items-start gap-2.5">
+                      <span className={getBadgeClass(status)}>{status}</span>
+                      {status === 'PENDING' && (
+                        <div className="flex flex-wrap gap-2">
+                          <AdminActionForm action={updateStatus} successMessage="Order confirmed and moved to history.">
+                            <input type="hidden" name="id" value={order.id} />
+                            <input type="hidden" name="status" value="CONFIRMED" />
+                            <AdminSubmitButton idleLabel="Confirm order" pendingLabel="Confirming…" className="admin-btn-primary px-3 py-2 text-[10px]" />
+                          </AdminActionForm>
+                          <AdminActionForm action={updateStatus}>
+                            <input type="hidden" name="id" value={order.id} />
+                            <input type="hidden" name="status" value="CANCELLED" />
+                            <ConfirmSubmitButton
+                              message="Cancel this order and restore its stock?"
+                              label="Cancel order"
+                              icon="cancel"
+                              showLabel
+                              className="admin-btn-ghost flex items-center gap-1.5 px-3 py-2 text-[10px] text-red-400 hover:text-red-300"
+                            />
+                          </AdminActionForm>
+                        </div>
+                      )}
+                      {actionCopy && (
+                        <div className="flex flex-wrap gap-2">
+                          <AdminActionForm action={updateStatus} successMessage="Order status updated.">
+                            <input type="hidden" name="id" value={order.id} />
+                            <input type="hidden" name="status" value={actionCopy.next} />
+                            <AdminSubmitButton idleLabel={actionCopy.idle} pendingLabel={actionCopy.pending} className="admin-btn-primary px-3 py-2 text-[10px]" />
+                          </AdminActionForm>
+                          {status === 'CONFIRMED' && (
+                            <AdminActionForm action={updateStatus}>
+                              <input type="hidden" name="id" value={order.id} />
+                              <input type="hidden" name="status" value="CANCELLED" />
+                              <ConfirmSubmitButton
+                                message="Cancel this confirmed order and restore its stock?"
+                                label="Cancel order"
+                                icon="cancel"
+                                showLabel
+                                className="admin-btn-ghost flex items-center gap-1.5 px-3 py-2 text-[10px] text-red-400 hover:text-red-300"
+                              />
+                            </AdminActionForm>
+                          )}
+                        </div>
                       )}
                     </div>
-                  </div>
-                </td>
-
-                {/* Items */}
-                <td className="px-4 py-4 max-w-[200px]">
-                  <p className="text-xs text-[#5A5550] leading-relaxed line-clamp-2">
-                    {order.items.map(item => item.quantity + 'x ' + item.product.name).join(', ')}
-                  </p>
-                </td>
-
-                {/* Total */}
-                <td className="px-4 py-4 font-mono text-sm font-bold" style={{ color: '#C9A84C' }}>
-                  {Number(order.totalAmount).toFixed(2)} MAD
-                </td>
-
-                {/* Status + Form */}
-                <td className="px-4 py-4">
-                  <AdminActionForm action={updateStatus} successMessage="Order status updated." className="flex flex-col gap-2">
-                    <input type="hidden" name="id" value={order.id} />
-                    <span className={getBadgeClass(order.status)}>{order.status}</span>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="relative">
-                        <select
-                          name="status"
-                          defaultValue={order.status}
-                          className="admin-input appearance-none text-[10px] py-1.5 pl-2.5 pr-7 w-auto cursor-pointer"
-                          style={{ minWidth: 120 }}
-                        >
-                          {({
-                            PENDING: ['PENDING','CONFIRMED','CANCELLED'],
-                            CONFIRMED: ['CONFIRMED','SHIPPED','CANCELLED'],
-                            SHIPPED: ['SHIPPED','DELIVERED'],
-                            DELIVERED: ['DELIVERED'],
-                            CANCELLED: ['CANCELLED'],
-                          } as Record<string, string[]>)[order.status].map(s => (
-                            <option key={s} value={s} style={{ background: 'var(--black-raised)' }}>{s}</option>
-                          ))}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[#5A5550]">
-                          <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-                        </div>
-                      </div>
-                      <AdminSubmitButton idleLabel="Save" pendingLabel="Saving…" className="admin-btn-ghost text-[9px] py-1.5 px-2.5" />
-                    </div>
-                  </AdminActionForm>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        {orders.length === 0 && (
-          <div className="p-12 text-center">
-            <ShoppingBag className="h-10 w-10 text-[#3A3A38] mx-auto mb-3" />
-            <p className="text-[#3A3A38] font-mono text-[10px] uppercase tracking-widest">No orders found</p>
-          </div>
-        )}
       </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+      <div className="border-b border-[#1E1E1E] pb-5">
+        <h1 className="text-xl font-semibold tracking-tight text-[#F2EDE4] lg:text-2xl">Orders</h1>
+        <p className="mt-1 font-mono text-xs text-[#5A5550]">{orders.length} orders total</p>
+      </div>
+
+      <section className="space-y-3" aria-labelledby="pending-orders-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="pending-orders-heading" className="flex items-center gap-2 text-base font-semibold text-[#F2EDE4]">
+              <CheckCircle2 className="h-4 w-4 text-[#C9A84C]" />Pending confirmation
+            </h2>
+            <p className="mt-1 text-xs text-[#5A5550]">Confirm valid orders before preparing them for shipment.</p>
+          </div>
+          <span className="admin-badge admin-badge-pending">{pendingOrders.length} pending</span>
+        </div>
+        <div className="admin-card overflow-hidden">
+          {renderOrdersTable(pendingOrders, 'No orders are waiting for confirmation')}
+        </div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="order-history-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="order-history-heading" className="flex items-center gap-2 text-base font-semibold text-[#F2EDE4]">
+              <Archive className="h-4 w-4 text-[#C9A84C]" />Order history
+            </h2>
+            <p className="mt-1 text-xs text-[#5A5550]">Confirmed, shipped, delivered, and cancelled orders.</p>
+          </div>
+          <span className="admin-badge admin-badge-confirmed">{historyOrders.length} in history</span>
+        </div>
+        <div className="admin-card overflow-hidden">
+          {renderOrdersTable(historyOrders, 'Order history is empty')}
+        </div>
+      </section>
     </div>
   );
 }

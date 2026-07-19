@@ -296,6 +296,7 @@ export async function updateSocialLinks(formData: FormData) {
       create: { id: 'default', ...input },
     });
     revalidatePath('/admin/settings');
+    revalidatePath('/admin/faqs');
     revalidatePath('/fr', 'layout');
     revalidatePath('/en', 'layout');
     revalidatePath('/ar', 'layout');
@@ -327,6 +328,7 @@ export async function updateAnnouncement(formData: FormData) {
       create: { id: 'default', ...input },
     });
     revalidatePath('/admin/settings');
+    revalidatePath('/admin/faqs');
     revalidatePath('/fr', 'layout');
     revalidatePath('/en', 'layout');
     revalidatePath('/ar', 'layout');
