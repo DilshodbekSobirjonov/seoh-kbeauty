@@ -39,16 +39,16 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-6">
-      <div className="pointer-events-none absolute left-[10%] top-[10%] h-[300px] w-[300px] rounded-full bg-[#cca43b]/5 blur-[100px]" />
-      <div className="pointer-events-none absolute bottom-[10%] right-[10%] h-[250px] w-[250px] rounded-full bg-amber-950/10 blur-[80px]" />
+      <div className="pointer-events-none absolute left-[10%] top-[15%] h-[350px] w-[350px] rounded-full bg-[#cca43b]/4 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-[15%] right-[10%] h-[280px] w-[280px] rounded-full bg-amber-950/8 blur-[100px]" />
 
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#cca43b]/20 bg-neutral-950/80 p-8 shadow-2xl backdrop-blur-md transition-colors duration-300 hover:border-[#cca43b]/40 sm:p-10">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#cca43b]/30 bg-[#cca43b]/10">
-          <KeyRound className="h-7 w-7 text-[#cca43b]" />
+      <div className="relative z-10 w-full max-w-[420px] rounded-2xl border border-[#1E1E1E] bg-[#0E0E0E] p-8 shadow-[0_24px_80px_-12px_rgba(0,0,0,0.8)] transition-all duration-500 hover:border-[rgba(201,168,76,0.25)] sm:p-10">
+        <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(201,168,76,0.25)] bg-[rgba(201,168,76,0.08)]">
+          <KeyRound className="h-6 w-6 text-[#C9A84C]" />
         </div>
 
-        <h1 className="mb-1 text-center font-serif text-3xl font-bold uppercase tracking-widest text-white">SEOH</h1>
-        <p className="mb-8 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.3em] text-[#cca43b]">Admin Portal</p>
+        <h1 className="mb-1 text-center text-2xl font-bold tracking-wide text-[#F2EDE4]">SEOH</h1>
+        <p className="mb-8 text-center text-[10px] font-mono font-bold uppercase tracking-[0.25em] text-[#C9A84C]">Admin Portal</p>
 
         {error && (
           <div role="alert" className="mb-6 flex items-start space-x-3 rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-xs text-red-400">
@@ -62,10 +62,10 @@ export default function LoginPage() {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
           <div className="space-y-2">
-            <label htmlFor="admin-email" className="flex items-center space-x-2 font-mono text-[10px] font-bold uppercase tracking-widest text-gray-400">
-              <Mail className="h-3 w-3 text-[#cca43b]" />
+            <label htmlFor="admin-email" className="flex items-center space-x-2 text-[11px] font-medium text-[#9A9590]">
+              <Mail className="h-3 w-3 text-[#C9A84C]" />
               <span>Email address</span>
             </label>
             <input
@@ -75,17 +75,17 @@ export default function LoginPage() {
               required
               autoComplete="username"
               placeholder="admin@example.com"
-              className="w-full rounded-xl border border-neutral-800 bg-black/40 p-3.5 font-mono text-sm text-white placeholder-gray-600 transition-all focus:border-[#cca43b] focus:outline-none focus:ring-1 focus:ring-[#cca43b]"
+              className="admin-input"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label htmlFor="admin-password" className="flex items-center space-x-2 font-mono text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                <KeyRound className="h-3 w-3 text-[#cca43b]" />
+              <label htmlFor="admin-password" className="flex items-center space-x-2 text-[11px] font-medium text-[#9A9590]">
+                <KeyRound className="h-3 w-3 text-[#C9A84C]" />
                 <span>Password</span>
               </label>
-              <Link href="/admin/forgot-password" className="text-[10px] text-[#cca43b] hover:text-[#e5c56c]">Forgot password?</Link>
+              <Link href="/admin/forgot-password" className="text-[11px] text-[#C9A84C] hover:text-[#E8C96A] transition-colors">Forgot?</Link>
             </div>
             <input
               id="admin-password"
@@ -94,21 +94,23 @@ export default function LoginPage() {
               required
               autoComplete="current-password"
               placeholder="••••••••••••"
-              className="w-full rounded-xl border border-neutral-800 bg-black/40 p-3.5 font-mono text-sm text-white placeholder-gray-600 transition-all focus:border-[#cca43b] focus:outline-none focus:ring-1 focus:ring-[#cca43b]"
+              className="admin-input"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full cursor-pointer items-center justify-center space-x-2 rounded-xl bg-gradient-to-r from-[#cca43b] to-[#e5c56c] py-4 font-mono text-xs font-bold uppercase tracking-widest text-black shadow-lg shadow-[#cca43b]/10 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {loading ? <><Loader2 className="h-4 w-4 animate-spin" /><span>Authenticating...</span></> : <span>Authenticate</span>}
-          </button>
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={loading}
+              className="admin-btn-primary w-full justify-center py-3.5 text-[13px] rounded-xl"
+            >
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" /><span>Authenticating...</span></> : <span>Sign In</span>}
+            </button>
+          </div>
         </form>
 
-        <div className="mt-8 flex items-center justify-center space-x-2 border-t border-neutral-900 pt-6 font-mono text-[10px] text-gray-500">
-          <span>Signed, HTTP-only admin session</span>
+        <div className="mt-8 flex items-center justify-center border-t border-[var(--black-border)] pt-5 text-[10px] text-[#3A3A38]">
+          <span>Secure HTTP-only session</span>
         </div>
       </div>
     </div>

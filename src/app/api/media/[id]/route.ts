@@ -40,7 +40,11 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (object.ContentRange) headers.set('Content-Range', object.ContentRange);
     if (object.ETag) headers.set('ETag', object.ETag);
 
-    return new Response(object.Body.transformToWebStream(), {
+    const body = (asset.mimeType.startsWith('image/') 
+      ? await object.Body.transformToByteArray()
+      : object.Body.transformToWebStream()) as BodyInit;
+
+    return new Response(body, {
       status: object.ContentRange ? 206 : 200,
       headers,
     });
