@@ -1,8 +1,10 @@
 import '../globals.css';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles, Mail, Settings } from 'lucide-react';
 import { getAuthenticatedAdmin } from '@/lib/auth';
+import { clearAdminSession } from '@/lib/session';
 
 const navItems = [
   { href: '/admin',               icon: LayoutDashboard, label: 'Dashboard'    },
@@ -16,6 +18,12 @@ const navItems = [
   { href: '/admin/contacts',      icon: Mail,            label: 'Messages'     },
   { href: '/admin/settings',      icon: Settings,        label: 'Settings'     },
 ];
+
+async function handleLogout() {
+  'use server';
+  await clearAdminSession();
+  redirect('/admin/login');
+}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
@@ -54,9 +62,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </div>
 
-          {/* Nav */}
+          {/* Navigation Links */}
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            <p className="px-3 pt-2 pb-3 text-[9px] font-mono text-[#3A3A38] uppercase tracking-[0.18em] font-bold select-none">Navigation</p>
             {navItems.map(({ href, icon: Icon, label }) => (
               <Link key={href} href={href} className="admin-nav-item">
                 <Icon className="h-4 w-4 flex-shrink-0 opacity-70" />
@@ -71,7 +78,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <p className="text-[10px] font-mono text-[#5A5550] uppercase tracking-wider">Signed in as</p>
               <p className="text-xs text-[#9A9590] font-medium mt-1 truncate" title={admin.email}>{admin.email}</p>
             </div>
-            <form action="/api/admin/logout" method="POST">
+            <form action={handleLogout}>
               <button
                 type="submit"
                 className="admin-nav-item w-full text-red-400/80 hover:text-red-300 hover:bg-red-950/20"
@@ -118,7 +125,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <Icon className="h-3.5 w-3.5 opacity-70" />{label}
               </Link>
             ))}
-            <form action="/api/admin/logout" method="POST" className="shrink-0">
+            <form action={handleLogout} className="shrink-0">
               <button type="submit" className="flex h-full items-center gap-2 rounded-xl border border-red-950/50 bg-[#0E0E0E] px-3.5 py-2.5 text-[11px] font-medium text-red-400/80 hover:bg-red-950/20 hover:text-red-300 transition-all duration-200">
                 <LogOut className="h-3.5 w-3.5 opacity-70" />Logout
               </button>
