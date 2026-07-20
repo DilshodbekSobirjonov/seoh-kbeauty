@@ -98,7 +98,7 @@ export async function requestResetCode(formData: FormData): Promise<RequestCodeR
     }
 
     if (!admin || !matches) {
-      return { success: true, advance: true, retryAfterSeconds: 60, message: PUBLIC_RECOVERY_MESSAGE };
+      return { success: false, message: 'This email is not configured as the recovery address.' };
     }
 
     await cleanOldRecoveryCodes();
