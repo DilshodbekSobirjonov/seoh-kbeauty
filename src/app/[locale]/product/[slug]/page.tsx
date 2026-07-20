@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import AddToCartButton from '@/components/AddToCartButton';
@@ -8,16 +9,20 @@ import { getTranslations } from 'next-intl/server';
 
 export const revalidate = 60;
 
+const getProduct = cache((slug: string) =>
+  prisma.product.findFirst({
+    where: { slug, isActive: true },
+    include: { category: true },
+  })
+);
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string; locale: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await prisma.product.findFirst({
-    where: { slug, isActive: true },
-    select: { name: true, description: true, images: true },
-  });
+  const product = await getProduct(slug);
   if (!product) return { title: 'Product Not Found' };
 
   return {
@@ -39,10 +44,7 @@ export default async function ProductPage({
   const { slug, locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Index' });
 
-  const product = await prisma.product.findFirst({
-    where: { slug, isActive: true },
-    include: { category: true }
-  });
+  const product = await getProduct(slug);
 
   if (!product) {
     notFound();

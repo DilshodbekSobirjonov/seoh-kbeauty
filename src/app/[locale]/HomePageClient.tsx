@@ -209,7 +209,7 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
                     >
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] sm:h-14 sm:w-14">
                         {video.product.images[0]
-                          ? <Image src={video.product.images[0]} alt="" fill sizes="56px" className="object-cover" unoptimized={video.product.images[0].startsWith('/api/')} />
+                          ? <Image src={video.product.images[0]} alt="" fill sizes="56px" className="object-cover" unoptimized={!video.product.images[0].startsWith('/images/')} />
                           : <div className="flex h-full w-full items-center justify-center font-mono text-[8px] text-[#5A5550]">SEOH</div>}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -325,7 +325,7 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
                         fill
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         className="object-contain"
-                        unoptimized={review.photoOrVideoUrl.startsWith('/api/')}
+                        unoptimized={!review.photoOrVideoUrl.startsWith('/images/')}
                       />
                     </div>
                     <div className="px-0.5 pb-1 pt-3 text-center sm:px-1 sm:pb-2 sm:pt-4">

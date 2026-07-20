@@ -66,7 +66,7 @@ export default function ProductCard({ product }: { product: Product }) {
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
-              unoptimized={mainImage.startsWith('/api/')}
+              unoptimized={!mainImage.startsWith('/images/')}
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#181713] to-[#0E0E0E] text-[#5A5550]">

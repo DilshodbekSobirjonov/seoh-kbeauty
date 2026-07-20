@@ -47,6 +47,7 @@ model Product {
 
   @@index([categoryId])
   @@index([brandId])
+  @@index([isActive, createdAt])
 }
 
 enum OrderStatus {

@@ -35,3 +35,6 @@ CREATE INDEX "OrderItem_productId_idx" ON "OrderItem"("productId");
 -- CreateIndex: Product indexes for category and brand filtering
 CREATE INDEX "Product_categoryId_idx" ON "Product"("categoryId");
 CREATE INDEX "Product_brandId_idx" ON "Product"("brandId");
+
+-- CreateIndex: Product composite index for storefront queries (isActive + createdAt)
+CREATE INDEX "Product_isActive_createdAt_idx" ON "Product"("isActive", "createdAt");

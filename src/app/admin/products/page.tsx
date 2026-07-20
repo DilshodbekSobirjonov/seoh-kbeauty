@@ -7,11 +7,27 @@ import PendingIconButton from '@/components/admin/PendingIconButton';
 import { archiveOrDeleteProduct, toggleProduct } from './actions';
 import AdminActionForm from '@/components/admin/AdminActionForm';
 
-export default async function AdminProducts() {
+const PAGE_SIZE = 50;
+
+export default async function AdminProducts({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requireAuth();
+  const params = await searchParams;
+  const requestedPage = Number(params.page ?? '1');
+  const rawPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const totalCount = await prisma.product.count();
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const page = Math.min(rawPage, totalPages);
+
   const products = await prisma.product.findMany({
     include: { category: true, _count: { select: { orderItems: true } } },
     orderBy: { createdAt: 'desc' },
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
   return (
@@ -19,7 +35,7 @@ export default async function AdminProducts() {
       <div className="flex items-start justify-between border-b border-[#1E1E1E] pb-5">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#F2EDE4] lg:text-2xl">Products</h1>
-          <p className="mt-1 text-xs font-mono text-[#5A5550]">{products.length} products in catalog</p>
+          <p className="mt-1 text-xs font-mono text-[#5A5550]">{totalCount} products in catalog</p>
         </div>
         <Link href="/admin/products/new" className="admin-btn-primary"><Plus className="h-3.5 w-3.5" />Add Product</Link>
       </div>
@@ -49,6 +65,26 @@ export default async function AdminProducts() {
         </table>
         {products.length === 0 && <div className="p-12 text-center"><Package className="mx-auto mb-3 h-10 w-10 text-[#3A3A38]" /><p className="text-[10px] font-mono uppercase tracking-widest text-[#3A3A38]">No products yet</p><Link href="/admin/products/new" className="admin-btn-primary mt-4 inline-flex"><Plus className="h-3.5 w-3.5" />Add first product</Link></div>}
       </div>
+
+      {totalPages > 1 && (
+        <nav className="flex items-center justify-center gap-4 pt-4" aria-label="Products pagination">
+          <Link
+            href={`/admin/products?page=${Math.max(1, page - 1)}`}
+            aria-disabled={page === 1}
+            className={`px-4 py-2 text-xs font-mono uppercase tracking-wider rounded-md border ${page === 1 ? 'border-[#1E1E1E] text-[#3A3A38] pointer-events-none' : 'border-[#C9A84C]/30 text-[#C9A84C] hover:bg-[#C9A84C]/10'}`}
+          >
+            Previous
+          </Link>
+          <span className="text-xs font-mono text-[#5A5550]">Page {page} of {totalPages}</span>
+          <Link
+            href={`/admin/products?page=${Math.min(totalPages, page + 1)}`}
+            aria-disabled={page === totalPages}
+            className={`px-4 py-2 text-xs font-mono uppercase tracking-wider rounded-md border ${page === totalPages ? 'border-[#1E1E1E] text-[#3A3A38] pointer-events-none' : 'border-[#C9A84C]/30 text-[#C9A84C] hover:bg-[#C9A84C]/10'}`}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

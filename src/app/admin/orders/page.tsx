@@ -235,7 +235,7 @@ export default async function AdminOrders({
     <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
       <div className="border-b border-[#1E1E1E] pb-5">
         <h1 className="text-xl font-semibold tracking-tight text-[#F2EDE4] lg:text-2xl">Orders</h1>
-        <p className="mt-1 font-mono text-xs text-[#5A5550]">{orders.length} orders total</p>
+        <p className="mt-1 font-mono text-xs text-[#5A5550]">{totalCount} orders total</p>
       </div>
 
       <section className="space-y-3" aria-labelledby="pending-orders-heading">
