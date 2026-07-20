@@ -28,6 +28,7 @@ export default function ProductGallery({
             sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover transition-transform duration-700 hover:scale-105 motion-reduce:transform-none"
             priority
+            unoptimized={activeImage.startsWith('/api/')}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center font-mono text-lg text-zinc-600">{noImageLabel}</div>
@@ -45,7 +46,7 @@ export default function ProductGallery({
               aria-pressed={selectedImage === index}
               className={`relative aspect-square overflow-hidden rounded-lg border bg-zinc-900 transition-colors ${selectedImage === index ? 'border-[#cca43b] ring-1 ring-[#cca43b]' : 'border-zinc-800 hover:border-zinc-600'}`}
             >
-              <Image src={image} alt="" fill sizes="25vw" className="object-cover" />
+              <Image src={image} alt="" fill sizes="25vw" className="object-cover" unoptimized={image.startsWith('/api/')} />
             </button>
           ))}
         </div>

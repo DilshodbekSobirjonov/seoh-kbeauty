@@ -1,0 +1,17 @@
+The changes are not fully complete. The build and all 38 existing tests pass, but I found five issues in the changed files:
+High — concurrent idempotency conflicts bypass the new payload check. Two simultaneous requests using the same key but different payloads can both pass the initial lookup. The losing request reaches the P2002 handler, which returns the winner as successful without comparing requestHash. [route.ts (line 128)](C:/projects/seoh/src/app/api/checkout/route.ts:128)
+
+High — no database migration exists. The schema adds Decimal columns, requestHash, and indexes, but none of the migration directories contains those changes. Deploying with prisma migrate deploy will therefore leave the database incompatible with the generated client. [schema.prisma (line 34)](C:/projects/seoh/prisma/schema.prisma:34)
+
+Medium — notes are omitted from the request hash. Reusing a key while changing only notes returns the original order instead of 409, despite notes being part of the checkout payload. [route.ts (line 55)](C:/projects/seoh/src/app/api/checkout/route.ts:55)
+
+Medium — R2 deletion happens before the database transaction commits. If R2 deletion succeeds but the database commit subsequently fails, the media record remains while its object is gone. The network request can also hold the database transaction open unnecessarily. [media.ts (line 54)](C:/projects/seoh/src/lib/media.ts:54)
+
+Low — pagination does not clamp pages above the last page. /admin/orders?page=999 can display “Page 999 of 2” with no orders, and Previous points to page 998. [page.tsx (line 44)](C:/projects/seoh/src/app/admin/orders/page.tsx:44)
+
+There is also a small accessibility regression: the new quantity input dropped the previous aria-label. [cart/page.tsx (line 22)](C:/projects/seoh/src/app/[locale]/cart/page.tsx:22)
+Verified successfully:
+npm run check: lint and production build pass
+npm test: all 38 tests pass
+npx prisma validate: passes
+No files were modified during this review.

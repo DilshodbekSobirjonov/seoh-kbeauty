@@ -1,0 +1,1607 @@
+# SEOH K-Beauty — список исправлений перед передачей клиенту
+
+## Порядок выполнения
+
+Исправляй в таком порядке:
+
+1. Денежные поля `Float → Decimal`.
+2. Checkout, расчет стоимости и идемпотентность заказа.
+3. Статусы заказа и оплаты.
+4. Индексы базы данных.
+5. Пагинация заказов.
+6. Ограничение запросов главной страницы и магазина.
+7. Безопасное удаление медиа.
+8. Очистка `.env.example`.
+9. Разделение публичной и защищенной админки.
+10. Видимые frontend-баги.
+11. Тестирование и финальная проверка.
+
+Перед началом создай отдельную ветку:
+
+```bash
+git checkout -b fix/pre-client-handoff
+```
+
+Также сделай резервную копию PostgreSQL перед изменением денежных колонок.
+
+---
+
+# 1. Заменить `Float` на `Decimal` для денег
+
+## Приоритет
+
+Обязательно до передачи клиенту.
+
+## Локация
+
+```text
+prisma/schema.prisma
+```
+
+Поля из отчета:
+
+```text
+Product.price
+Order.totalAmount
+OrderItem.priceAtOrder
+```
+
+## Проблема
+
+`Float` хранит числа приблизительно. Например, математически простая операция может дать:
+
+```text
+0.1 + 0.2 = 0.30000000000000004
+```
+
+Для магазина это может создавать расхождения между:
+
+* стоимостью товаров;
+* итогом заказа;
+* данными в админке;
+* экспортом заказов;
+* будущей бухгалтерией.
+
+Даже при оплате после доставки хранить деньги через `Float` неправильно.
+
+## Как исправить
+
+В Prisma-схеме:
+
+```prisma
+model Product {
+  // Было:
+  // price Float
+
+  price Decimal @db.Decimal(12, 2)
+}
+
+model Order {
+  // Было:
+  // totalAmount Float
+
+  totalAmount Decimal @db.Decimal(12, 2)
+}
+
+model OrderItem {
+  // Было:
+  // priceAtOrder Float
+
+  priceAtOrder Decimal @db.Decimal(12, 2)
+}
+```
+
+`Decimal(12, 2)` позволяет хранить до 10 цифр перед точкой и 2 после нее. Для марокканского магазина этого более чем достаточно.
+
+## Создание миграции
+
+Сначала создай миграцию без немедленного применения:
+
+```bash
+npx prisma migrate dev --create-only --name money_decimal
+```
+
+Проверь сгенерированный SQL. Для PostgreSQL изменение должно выглядеть примерно так:
+
+```sql
+ALTER TABLE "Product"
+ALTER COLUMN "price"
+TYPE DECIMAL(12, 2)
+USING ROUND("price"::numeric, 2);
+
+ALTER TABLE "Order"
+ALTER COLUMN "totalAmount"
+TYPE DECIMAL(12, 2)
+USING ROUND("totalAmount"::numeric, 2);
+
+ALTER TABLE "OrderItem"
+ALTER COLUMN "priceAtOrder"
+TYPE DECIMAL(12, 2)
+USING ROUND("priceAtOrder"::numeric, 2);
+```
+
+Названия таблиц могут отличаться — используй названия из сгенерированной миграции.
+
+После проверки:
+
+```bash
+npx prisma migrate dev
+npx prisma generate
+```
+
+На production:
+
+```bash
+npx prisma migrate deploy
+```
+
+## Исправление расчетов
+
+Не рассчитывай итог через обычное сложение JavaScript:
+
+```ts
+let total = 0;
+
+for (const item of products) {
+  total += Number(item.price) * item.quantity;
+}
+```
+
+Правильнее:
+
+```ts
+import { Prisma } from '@prisma/client';
+
+const totalAmount = orderItems.reduce(
+  (total, item) => {
+    return total.plus(item.product.price.mul(item.quantity));
+  },
+  new Prisma.Decimal(0),
+);
+```
+
+При создании заказа:
+
+```ts
+await prisma.order.create({
+  data: {
+    totalAmount,
+    items: {
+      create: orderItems.map((item) => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+        priceAtOrder: item.product.price,
+      })),
+    },
+  },
+});
+```
+
+Для передачи цены в client component преобразовывай ее только на границе:
+
+```ts
+const serializedProduct = {
+  ...product,
+  price: Number(product.price),
+};
+```
+
+Для отображения:
+
+```ts
+product.price.toFixed(2)
+```
+
+## Проверка
+
+После миграции проверь:
+
+```sql
+SELECT
+  "price",
+  pg_typeof("price")
+FROM "Product"
+LIMIT 10;
+```
+
+Также оформи тестовый заказ из нескольких товаров и сравни:
+
+```text
+сумма позиций = totalAmount заказа
+```
+
+---
+
+# 2. Исправить checkout и идемпотентность заказа
+
+## Приоритет
+
+Обязательно до передачи клиенту.
+
+## Локации
+
+```text
+src/app/api/checkout/route.ts
+src/app/[locale]/checkout/page.tsx
+prisma/schema.prisma
+```
+
+## Проблема
+
+Клиент отправляет полный объект товара:
+
+```text
+id
+name
+price
+slug
+image
+stock
+quantity
+```
+
+Серверу должны передаваться только:
+
+```text
+id
+quantity
+```
+
+Цена, название, активность товара и наличие должны повторно загружаться из базы.
+
+Вторая проблема: один `idempotencyKey` может повторно использоваться для уже измененной корзины.
+
+## Правильная модель поведения
+
+Один ключ должен соответствовать одному конкретному содержимому checkout.
+
+Правила:
+
+* одинаковый ключ + одинаковый запрос → вернуть тот же заказ;
+* одинаковый ключ + другой запрос → вернуть `409 Conflict`;
+* ошибка сети → повторить запрос с тем же ключом;
+* пользователь изменил корзину или контактные данные → создать новый ключ;
+* после успешного оформления → очистить ключ.
+
+Простое обнуление ключа после любой ошибки не идеально: сервер мог создать заказ, но клиент мог не получить ответ. Новый ключ тогда способен создать дубль.
+
+## Клиентский payload
+
+В `checkout/page.tsx` отправляй:
+
+```ts
+const checkoutItems = items.map((item) => ({
+  id: item.id,
+  quantity: item.quantity,
+}));
+
+const payload = {
+  ...formData,
+  items: checkoutItems,
+  idempotencyKey: idempotencyKeyRef.current,
+};
+```
+
+Не отправляй клиентскую цену как источник истины.
+
+## Строгая валидация
+
+В `checkout/route.ts`:
+
+```ts
+import { z } from 'zod';
+
+const checkoutItemSchema = z
+  .object({
+    id: z.string().min(1),
+    quantity: z.number().int().min(1).max(99),
+  })
+  .strict();
+
+const checkoutSchema = z
+  .object({
+    firstName: z.string().trim().min(1).max(100),
+    lastName: z.string().trim().min(1).max(100),
+    phone: z.string().trim().min(5).max(30),
+    address: z.string().trim().min(5).max(500),
+    idempotencyKey: z.string().uuid(),
+    items: z.array(checkoutItemSchema).min(1).max(50),
+  })
+  .strict();
+```
+
+Используй фактические поля формы проекта.
+
+## Удалить повторяющиеся товары
+
+Пользователь не должен иметь возможность передать один `productId` несколько раз, чтобы обойти проверки.
+
+```ts
+const normalizedItems = new Map<string, number>();
+
+for (const item of input.items) {
+  normalizedItems.set(
+    item.id,
+    (normalizedItems.get(item.id) ?? 0) + item.quantity,
+  );
+}
+
+const items = [...normalizedItems.entries()].map(
+  ([id, quantity]) => ({ id, quantity }),
+);
+```
+
+После объединения снова проверь максимальное количество.
+
+## Загружать товары из базы
+
+```ts
+const productIds = items.map((item) => item.id);
+
+const products = await prisma.product.findMany({
+  where: {
+    id: { in: productIds },
+    isActive: true,
+  },
+  select: {
+    id: true,
+    price: true,
+    stock: true,
+    name: true,
+  },
+});
+```
+
+Проверка отсутствующих товаров:
+
+```ts
+if (products.length !== productIds.length) {
+  return Response.json(
+    { error: 'One or more products are unavailable' },
+    { status: 400 },
+  );
+}
+```
+
+## Рассчитывать стоимость только на сервере
+
+```ts
+const productById = new Map(
+  products.map((product) => [product.id, product]),
+);
+
+const preparedItems = items.map((item) => {
+  const product = productById.get(item.id);
+
+  if (!product) {
+    throw new Error(`Product not found: ${item.id}`);
+  }
+
+  if (product.stock < item.quantity) {
+    throw new Error(`Insufficient stock: ${product.id}`);
+  }
+
+  return {
+    product,
+    quantity: item.quantity,
+  };
+});
+
+const totalAmount = preparedItems.reduce(
+  (total, item) =>
+    total.plus(item.product.price.mul(item.quantity)),
+  new Prisma.Decimal(0),
+);
+```
+
+## Привязать ключ к запросу
+
+Добавь в заказ или отдельную таблицу поле:
+
+```prisma
+model Order {
+  idempotencyKey String @unique
+  requestHash    String
+}
+```
+
+Создавай стабильный хеш нормализованного запроса:
+
+```ts
+import { createHash } from 'node:crypto';
+
+const normalizedRequest = JSON.stringify({
+  customer: {
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    phone: input.phone.trim(),
+    address: input.address.trim(),
+  },
+  items: [...items].sort((a, b) => a.id.localeCompare(b.id)),
+});
+
+const requestHash = createHash('sha256')
+  .update(normalizedRequest)
+  .digest('hex');
+```
+
+Проверка существующего заказа:
+
+```ts
+const existingOrder = await prisma.order.findUnique({
+  where: {
+    idempotencyKey: input.idempotencyKey,
+  },
+});
+
+if (existingOrder) {
+  if (existingOrder.requestHash !== requestHash) {
+    return Response.json(
+      { error: 'Idempotency key was used for another request' },
+      { status: 409 },
+    );
+  }
+
+  return Response.json({
+    success: true,
+    orderId: existingOrder.id,
+  });
+}
+```
+
+## Создание заказа через транзакцию
+
+Заказ и изменение остатков должны выполняться атомарно.
+
+```ts
+const order = await prisma.$transaction(async (tx) => {
+  for (const item of preparedItems) {
+    const result = await tx.product.updateMany({
+      where: {
+        id: item.product.id,
+        isActive: true,
+        stock: {
+          gte: item.quantity,
+        },
+      },
+      data: {
+        stock: {
+          decrement: item.quantity,
+        },
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new Error(`OUT_OF_STOCK:${item.product.id}`);
+    }
+  }
+
+  return tx.order.create({
+    data: {
+      idempotencyKey: input.idempotencyKey,
+      requestHash,
+      totalAmount,
+      // Остальные данные клиента
+
+      items: {
+        create: preparedItems.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          priceAtOrder: item.product.price,
+        })),
+      },
+    },
+  });
+});
+```
+
+`updateMany` с условием `stock >= quantity` защищает от ситуации, когда два покупателя одновременно заказывают последний товар.
+
+## Клиентская логика ключа
+
+Ключ должен обновляться при изменении payload:
+
+```ts
+const idempotencyKeyRef = useRef<string | null>(null);
+const lastPayloadRef = useRef<string | null>(null);
+
+function getIdempotencyKey(payload: unknown): string {
+  const serialized = JSON.stringify(payload);
+
+  if (
+    !idempotencyKeyRef.current ||
+    lastPayloadRef.current !== serialized
+  ) {
+    idempotencyKeyRef.current = crypto.randomUUID();
+    lastPayloadRef.current = serialized;
+  }
+
+  return idempotencyKeyRef.current;
+}
+```
+
+После успешного заказа:
+
+```ts
+idempotencyKeyRef.current = null;
+lastPayloadRef.current = null;
+clearCart();
+```
+
+При ошибке сети сохраняй ключ, чтобы повторный запрос не создал дубликат.
+
+---
+
+# 3. Исправить изменение `paymentStatus`
+
+## Приоритет
+
+Обязательно.
+
+## Локация
+
+```text
+src/app/admin/orders/page.tsx
+```
+
+В отчете указана область около строки 64.
+
+## Проблема
+
+Сейчас используется логика примерно такого вида:
+
+```ts
+paymentStatus:
+  status === 'DELIVERED'
+    ? 'PAID'
+    : 'UNPAID'
+```
+
+Из-за этого любое изменение статуса на `PENDING`, `CONFIRMED`, `SHIPPED` или другой статус принудительно делает оплату `UNPAID`.
+
+## Как исправить
+
+Не изменяй `paymentStatus`, если для этого нет отдельного бизнес-события.
+
+```ts
+const updateData = {
+  status,
+  ...(status === 'DELIVERED'
+    ? { paymentStatus: 'PAID' as const }
+    : {}),
+};
+
+await prisma.order.update({
+  where: { id: orderId },
+  data: updateData,
+});
+```
+
+## Добавить разрешенные переходы
+
+Нельзя позволять менять статус в любом направлении.
+
+Пример:
+
+```ts
+const allowedTransitions = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['DELIVERED', 'RETURNED'],
+  DELIVERED: [],
+  CANCELLED: [],
+  RETURNED: [],
+} as const;
+```
+
+Проверка:
+
+```ts
+const currentOrder = await prisma.order.findUnique({
+  where: { id: orderId },
+  select: {
+    status: true,
+    paymentStatus: true,
+  },
+});
+
+if (!currentOrder) {
+  throw new Error('Order not found');
+}
+
+const allowed =
+  allowedTransitions[currentOrder.status] ?? [];
+
+if (!allowed.includes(status as never)) {
+  throw new Error(
+    `Invalid transition: ${currentOrder.status} -> ${status}`,
+  );
+}
+```
+
+Для COD правильное правило:
+
+```text
+DELIVERED → PAID
+CANCELLED → paymentStatus не меняется автоматически
+SHIPPED → paymentStatus не меняется
+CONFIRMED → paymentStatus не меняется
+```
+
+Если заказ возвращен после оплаты, лучше добавить отдельный статус:
+
+```text
+REFUNDED
+```
+
+а не возвращать его в `UNPAID`.
+
+---
+
+# 4. Добавить индексы PostgreSQL через Prisma
+
+## Приоритет
+
+Обязательно, исправляется быстро.
+
+## Локация
+
+```text
+prisma/schema.prisma
+```
+
+## Рекомендуемые индексы
+
+```prisma
+model Order {
+  // Существующие поля
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  // Существующие поля
+
+  @@index([productId])
+}
+
+model Product {
+  // Существующие поля
+
+  @@index([categoryId])
+  @@index([brandId])
+}
+```
+
+Проверь, что поле идемпотентности уникальное:
+
+```prisma
+idempotencyKey String @unique
+```
+
+## Почему два индекса для Order
+
+```prisma
+@@index([createdAt])
+```
+
+ускоряет общий список заказов с сортировкой по дате.
+
+```prisma
+@@index([status, createdAt])
+```
+
+ускоряет фильтрацию по статусу с сортировкой по дате.
+
+## Миграция
+
+```bash
+npx prisma migrate dev --name add_order_product_indexes
+npx prisma generate
+```
+
+На production:
+
+```bash
+npx prisma migrate deploy
+```
+
+Перед добавлением проверь, нет ли уже аналогичных индексов с другими именами. Не создавай дубликаты.
+
+---
+
+# 5. Добавить пагинацию заказов
+
+## Приоритет
+
+Обязательно до роста количества заказов.
+
+## Локация
+
+```text
+src/app/admin/orders/page.tsx
+```
+
+## Проблема
+
+Сейчас загружаются:
+
+* все заказы;
+* все позиции каждого заказа;
+* полные объекты товаров.
+
+По мере роста базы админка будет становиться медленнее.
+
+## Базовая пагинация
+
+Для небольшого магазина достаточно offset pagination.
+
+```ts
+const PAGE_SIZE = 20;
+
+type OrdersPageProps = {
+  searchParams: Promise<{
+    page?: string;
+    status?: string;
+  }>;
+};
+
+export default async function OrdersPage({
+  searchParams,
+}: OrdersPageProps) {
+  const params = await searchParams;
+
+  const requestedPage = Number(params.page ?? '1');
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+
+  const skip = (page - 1) * PAGE_SIZE;
+
+  const where = params.status
+    ? { status: params.status as OrderStatus }
+    : {};
+
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: {
+        createdAt: 'desc',
+      },
+      skip,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        address: true,
+        status: true,
+        paymentStatus: true,
+        totalAmount: true,
+        createdAt: true,
+        items: {
+          select: {
+            id: true,
+            quantity: true,
+            priceAtOrder: true,
+            product: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+
+    prisma.order.count({ where }),
+  ]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(total / PAGE_SIZE),
+  );
+
+  // Render...
+}
+```
+
+Не делай:
+
+```ts
+include: {
+  items: {
+    include: {
+      product: true,
+    },
+  },
+}
+```
+
+если страница использует только название и изображение товара.
+
+## Навигация
+
+Ссылки:
+
+```tsx
+<Link
+  href={`/admin/orders?page=${Math.max(1, page - 1)}`}
+  aria-disabled={page === 1}
+>
+  Previous
+</Link>
+
+<span>
+  Page {page} of {totalPages}
+</span>
+
+<Link
+  href={`/admin/orders?page=${Math.min(totalPages, page + 1)}`}
+  aria-disabled={page === totalPages}
+>
+  Next
+</Link>
+```
+
+Сохраняй фильтры при переключении страниц.
+
+---
+
+# 6. Ограничить запросы главной страницы
+
+## Приоритет
+
+Обязательно или настоятельно желательно.
+
+## Локация
+
+```text
+src/app/[locale]/page.tsx
+```
+
+В отчете указана область строк 5–29.
+
+## Проблема
+
+Главная страница загружает все:
+
+* активные товары;
+* отзывы;
+* видео;
+* FAQ.
+
+Главной странице не нужны сотни записей.
+
+## Как исправить
+
+```ts
+const [
+  products,
+  testimonials,
+  videos,
+  faqs,
+] = await Promise.all([
+  prisma.product.findMany({
+    where: {
+      isActive: true,
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+    take: 12,
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      price: true,
+      image: true,
+      brand: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  }),
+
+  prisma.testimonial.findMany({
+    where: {
+      isActive: true,
+    },
+    orderBy: {
+      order: 'asc',
+    },
+    take: 8,
+  }),
+
+  prisma.video.findMany({
+    where: {
+      isActive: true,
+    },
+    orderBy: {
+      order: 'asc',
+    },
+    take: 6,
+  }),
+
+  prisma.faq.findMany({
+    where: {
+      isActive: true,
+    },
+    orderBy: {
+      order: 'asc',
+    },
+    take: 10,
+  }),
+]);
+```
+
+Если у товара есть `isFeatured`, лучше загружать:
+
+```ts
+where: {
+  isActive: true,
+  isFeatured: true,
+}
+```
+
+Добавь кнопку:
+
+```text
+View all products
+```
+
+которая ведет на `/shop`.
+
+---
+
+# 7. Исправить получение уникальных skin concerns
+
+## Приоритет
+
+Желательно, но исправляется быстро.
+
+## Локация
+
+```text
+src/app/[locale]/shop/page.tsx
+```
+
+## Проблема
+
+Сейчас все товары загружаются только ради получения списка уникальных значений `skinConcern`.
+
+## Как исправить
+
+```ts
+const skinConcernRows = await prisma.product.findMany({
+  where: {
+    isActive: true,
+    skinConcern: {
+      not: null,
+    },
+  },
+  select: {
+    skinConcern: true,
+  },
+  distinct: ['skinConcern'],
+});
+
+const skinConcerns = skinConcernRows
+  .map((row) => row.skinConcern)
+  .filter((value): value is string => Boolean(value));
+```
+
+Если `skinConcern` является массивом или JSON, этот вариант не подойдет — тогда нужна нормализация через отдельную таблицу или PostgreSQL-запрос.
+
+---
+
+# 8. Сделать безопасное удаление медиа
+
+## Приоритет
+
+Обязательно проверить перед передачей.
+
+## Локация
+
+```text
+src/lib/media.ts
+```
+
+Функция из отчета:
+
+```text
+deleteMediaIfOrphaned()
+```
+
+Область около строк 48–65.
+
+## Проблема
+
+Сейчас процесс примерно такой:
+
+1. Проверить ссылки на файл.
+2. Удалить файл из R2.
+3. Удалить запись из PostgreSQL.
+
+Между первым и вторым шагом другой запрос может привязать медиа к товару. После этого R2-файл удалится, а товар останется со сломанной картинкой.
+
+R2 и PostgreSQL нельзя объединить в одну настоящую атомарную транзакцию.
+
+## Самый безопасный простой вариант перед сдачей
+
+Не удалять физические файлы автоматически при обычном обновлении товара.
+
+Лучше временно оставить несколько orphan-файлов, чем случайно удалить используемую картинку.
+
+Например:
+
+```ts
+export async function detachMediaFromEntity(mediaId: string) {
+  // Удалить только связь с товаром/видео.
+  // Не удалять R2 object прямо во время запроса.
+}
+```
+
+Периодическую очистку можно сделать позже.
+
+## Правильная production-архитектура
+
+Добавить поля:
+
+```prisma
+model MediaAsset {
+  id          String    @id @default(cuid())
+  deletedAt   DateTime?
+  deleteAfter DateTime?
+
+  @@index([deleteAfter])
+}
+```
+
+При попытке удаления:
+
+```ts
+await prisma.$transaction(async (tx) => {
+  const references = await countMediaReferences(tx, mediaId);
+
+  if (references > 0) {
+    return;
+  }
+
+  await tx.mediaAsset.update({
+    where: { id: mediaId },
+    data: {
+      deletedAt: new Date(),
+      deleteAfter: new Date(
+        Date.now() + 24 * 60 * 60 * 1000,
+      ),
+    },
+  });
+});
+```
+
+Через 24 часа worker или cron:
+
+1. Находит записи с `deleteAfter <= now`.
+2. Повторно проверяет ссылки.
+3. Если появились ссылки — снимает отметку удаления.
+4. Если ссылок нет — удаляет R2 object.
+5. После успешного удаления R2 удаляет запись из БД.
+
+```ts
+const candidates = await prisma.mediaAsset.findMany({
+  where: {
+    deleteAfter: {
+      lte: new Date(),
+    },
+  },
+  take: 100,
+});
+
+for (const asset of candidates) {
+  const references = await countMediaReferences(
+    prisma,
+    asset.id,
+  );
+
+  if (references > 0) {
+    await prisma.mediaAsset.update({
+      where: { id: asset.id },
+      data: {
+        deletedAt: null,
+        deleteAfter: null,
+      },
+    });
+
+    continue;
+  }
+
+  await deleteObjectFromR2(asset.storageKey);
+
+  await prisma.mediaAsset.delete({
+    where: { id: asset.id },
+  });
+}
+```
+
+Не держи PostgreSQL-транзакцию открытой во время сетевого запроса к R2.
+
+---
+
+# 9. Очистить `.env.example`
+
+## Приоритет
+
+Обязательно, исправляется за несколько минут.
+
+## Локация
+
+```text
+.env.example
+```
+
+## Что заменить
+
+Реальные данные:
+
+```text
+личный email
+Cloudflare account ID
+название настоящего bucket
+настоящие домены, если они не должны быть публичными
+```
+
+На примеры:
+
+```env
+DATABASE_URL=postgresql://user:password@host:5432/database
+
+ADMIN_EMAIL=admin@example.com
+
+R2_ACCOUNT_ID=your-cloudflare-account-id
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
+R2_BUCKET_NAME=your-r2-bucket-name
+R2_PUBLIC_URL=https://media.example.com
+
+SESSION_SECRET=replace-with-a-long-random-secret
+```
+
+## Проверить весь репозиторий
+
+```bash
+git grep -n "sobirjonov"
+git grep -n "c17088"
+git grep -n "SECRET"
+git grep -n "ACCESS_KEY"
+git grep -n "PASSWORD"
+git grep -n "TOKEN"
+```
+
+Также можно проверить:
+
+```bash
+git grep -nE \
+  "(sk-|AKIA|BEGIN PRIVATE KEY|SECRET_ACCESS_KEY|DATABASE_URL)"
+```
+
+## Важное различие
+
+Cloudflare Account ID сам по себе не является секретным ключом. Но его все равно лучше убрать из шаблона.
+
+Если в Git когда-либо попадали настоящие:
+
+* access key;
+* secret key;
+* session secret;
+* пароль базы;
+* Resend API key;
+
+их недостаточно удалить из текущего файла. Их необходимо отозвать и создать новые.
+
+---
+
+# 10. Убрать header-based логику публичной админки
+
+## Приоритет
+
+Настоятельно желательно перед передачей.
+
+## Локации
+
+```text
+src/proxy.ts
+src/app/admin/layout.tsx
+```
+
+## Проблема
+
+Используется специальный заголовок:
+
+```text
+x-seoh-admin-public
+```
+
+Он сообщает layout, что `/admin/login` или `/admin/forgot-password` являются публичными страницами.
+
+Даже если сейчас прямой обход авторизации не работает, это хрупкая архитектура: решение о доступе не должно зависеть от клиентоподобного заголовка.
+
+## Правильное решение: route groups
+
+Структура:
+
+```text
+src/app/admin/
+├── (public)/
+│   ├── layout.tsx
+│   ├── login/
+│   │   └── page.tsx
+│   └── forgot-password/
+│       └── page.tsx
+│
+└── (protected)/
+    ├── layout.tsx
+    ├── page.tsx
+    ├── orders/
+    │   └── page.tsx
+    ├── products/
+    │   └── page.tsx
+    └── videos/
+        └── page.tsx
+```
+
+Скобки не меняют URL:
+
+```text
+/admin/login
+/admin/orders
+```
+
+останутся прежними.
+
+В защищенном layout:
+
+```tsx
+import { requireAuth } from '@/lib/auth';
+
+export default async function ProtectedAdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  await requireAuth();
+
+  return (
+    <AdminShell>
+      {children}
+    </AdminShell>
+  );
+}
+```
+
+В публичном layout не должно быть `requireAuth()`:
+
+```tsx
+export default function PublicAdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return children;
+}
+```
+
+После этого:
+
+* удалить установку `x-seoh-admin-public` из `proxy.ts`;
+* удалить чтение этого заголовка из `admin/layout.tsx`;
+* полную проверку `sessionVersion` оставить в `requireAuth()`.
+
+Middleware может выполнять быструю проверку подписи JWT, но защищенный layout или server action все равно обязан проверять сессию через базу.
+
+---
+
+# 11. Исправить кнопку внутри `Link`
+
+## Приоритет
+
+Желательно до передачи, потому что это видимый баг.
+
+## Локация
+
+```text
+src/components/ProductCard.tsx
+```
+
+## Проблема
+
+Нельзя помещать интерактивную кнопку внутрь ссылки:
+
+```tsx
+<Link href={`/products/${product.slug}`}>
+  ...
+  <button>Add to cart</button>
+</Link>
+```
+
+Это невалидная вложенность интерактивных элементов.
+
+## Правильный вариант
+
+```tsx
+<article className="product-card">
+  <Link href={`/products/${product.slug}`}>
+    <ProductImage product={product} />
+
+    <h3>{product.name}</h3>
+
+    <p>{formatPrice(product.price)}</p>
+  </Link>
+
+  <AddToCartButton product={product} />
+</article>
+```
+
+Не лечи проблему только через:
+
+```ts
+event.preventDefault();
+event.stopPropagation();
+```
+
+Это может убрать часть симптомов мыши, но не исправляет HTML и клавиатурную доступность.
+
+---
+
+# 12. Исправить ввод количества товара
+
+## Приоритет
+
+Желательно, поскольку клиент легко заметит проблему.
+
+## Локация
+
+```text
+src/app/[locale]/cart/page.tsx
+```
+
+## Проблема
+
+Код вроде:
+
+```ts
+parseInt(event.target.value) || 1
+```
+
+немедленно превращает пустую строку в `1`. Пользователь не может стереть число и нормально ввести новое.
+
+## Правильное решение
+
+Создать отдельный controlled-компонент с временной строкой:
+
+```tsx
+function QuantityInput({
+  quantity,
+  max,
+  onCommit,
+}: {
+  quantity: number;
+  max: number;
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(quantity));
+
+  useEffect(() => {
+    setDraft(String(quantity));
+  }, [quantity]);
+
+  function commit() {
+    const parsed = Number(draft);
+
+    if (!Number.isInteger(parsed)) {
+      setDraft(String(quantity));
+      return;
+    }
+
+    const next = Math.min(
+      max,
+      Math.max(1, parsed),
+    );
+
+    setDraft(String(next));
+    onCommit(next);
+  }
+
+  return (
+    <input
+      type="number"
+      min={1}
+      max={max}
+      value={draft}
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+```
+
+---
+
+# 13. Добавить минимальные интеграционные тесты
+
+## Приоритет
+
+Обязательно протестировать хотя бы критические сценарии.
+
+## Локация
+
+```text
+tests/
+```
+
+## Checkout
+
+Нужны следующие сценарии:
+
+```text
+1. Валидная корзина создает заказ.
+2. Сервер использует цену из БД, а не цену клиента.
+3. Несуществующий товар отклоняется.
+4. Неактивный товар отклоняется.
+5. Недостаточный stock отклоняется.
+6. Количество 0 или отрицательное отклоняется.
+7. Один productId, переданный дважды, корректно нормализуется или отклоняется.
+8. Один idempotencyKey с тем же payload возвращает тот же заказ.
+9. Один idempotencyKey с другим payload возвращает 409.
+10. Два одновременных запроса не создают два заказа.
+11. Остаток товара уменьшается только один раз.
+```
+
+## Статусы заказов
+
+```text
+1. PENDING → CONFIRMED разрешен.
+2. CONFIRMED → SHIPPED разрешен.
+3. SHIPPED → DELIVERED разрешен.
+4. PENDING → DELIVERED запрещен.
+5. SHIPPED не сбрасывает paymentStatus.
+6. DELIVERED устанавливает PAID.
+7. CANCELLED не превращает ранее оплаченный заказ в UNPAID.
+```
+
+## Медиа
+
+```text
+1. Используемое медиа не удаляется.
+2. Кандидат на удаление получает grace period.
+3. Повторно привязанное медиа не удаляется.
+4. Ошибка R2 не удаляет запись из БД.
+5. После успешного удаления R2 запись удаляется из БД.
+```
+
+---
+
+# 14. Финальная проверка перед передачей
+
+## Проверка проекта
+
+Используй команды своего package manager:
+
+```bash
+npx prisma format
+npx prisma validate
+npx prisma generate
+npx prisma migrate status
+
+npm run lint
+npm test
+npm run build
+```
+
+Если используется `pnpm`:
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
+```
+
+## Проверка production-сценария
+
+На развернутом сайте вручную проверь:
+
+```text
+1. Открытие главной страницы на французском.
+2. Открытие главной страницы на английском.
+3. Открытие главной страницы на арабском.
+4. Добавление товара в корзину.
+5. Изменение количества.
+6. Удаление товара.
+7. Оформление заказа.
+8. Повторный клик по кнопке оформления.
+9. Обновление страницы во время оформления.
+10. Появление заказа в админке.
+11. Изменение статуса заказа.
+12. Корректное сохранение paymentStatus.
+13. Загрузка изображения.
+14. Замена изображения.
+15. Удаление товара без удаления чужих медиа.
+16. Выход из админки.
+17. Открытие /admin/orders без авторизации.
+18. Восстановление пароля.
+19. Проверка сайта на телефоне.
+20. Проверка RTL-верстки арабского языка.
+```
+
+## Передача инфраструктуры
+
+Перед сдачей убедись, что клиент получает контроль над:
+
+```text
+Railway project
+PostgreSQL database
+Cloudflare R2
+доменом и DNS
+Resend/email-сервисом
+production environment variables
+репозиторием GitHub
+администраторским аккаунтом
+резервной копией базы
+```
+
+Не оставляй единственным администратором свою личную почту.
+
+Создай клиенту отдельного администратора и передай пароль безопасным способом. После подтверждения входа удали или отключи свой аккаунт либо оставь его только по письменной договоренности о технической поддержке.
+
+---
+
+# Что можно не исправлять перед передачей
+
+Эти пункты не должны задерживать сдачу:
+
+```text
+отсутствие CORS при same-origin frontend/API
+singleton S3Client на Railway
+crypto.randomUUID() внутри useRef
+отрицательные order у видео, если сортировка работает
+Tailwind !important
+inline server actions в videos/page.tsx
+health check timeout 300 секунд
+ручной RouteScrollReset, если он не ломает навигацию
+```
+
+Это технический долг, а не блокеры запуска.
+
+---
+
+# Минимальный обязательный результат
+
+Перед передачей должны быть выполнены как минимум:
+
+```text
+[ ] Float заменен на Decimal
+[ ] Сервер сам получает цены товаров из БД
+[ ] Checkout и уменьшение stock выполняются транзакционно
+[ ] Идемпотентность не создает дубли и не возвращает чужую корзину
+[ ] paymentStatus больше не сбрасывается
+[ ] Добавлены индексы
+[ ] Заказы имеют пагинацию
+[ ] Главная страница не загружает все записи
+[ ] Автоматическое удаление медиа не может удалить используемый файл
+[ ] .env.example очищен
+[ ] Production build проходит
+[ ] Тестовый заказ полностью проходит от корзины до админки
+```
