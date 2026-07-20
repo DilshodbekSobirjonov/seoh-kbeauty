@@ -41,10 +41,11 @@ export default function CheckoutPage() {
     setError(null);
     try {
       idempotencyKey.current ||= crypto.randomUUID();
+      const checkoutItems = items.map((item) => ({ id: item.id, quantity: item.quantity }));
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, items, idempotencyKey: idempotencyKey.current })
+        body: JSON.stringify({ ...formData, items: checkoutItems, idempotencyKey: idempotencyKey.current })
       });
       const data = await res.json();
       if (data.success) {
@@ -107,7 +108,7 @@ export default function CheckoutPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="checkout-phone" className="block text-xs font-medium text-zinc-400">{t('phone')} *</label>
-              <input id="checkout-phone" name="phone" required minLength={9} maxLength={30} autoComplete="tel" inputMode="tel" type="tel" placeholder="+212 600-000000" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+              <input id="checkout-phone" name="phone" required minLength={9} maxLength={30} pattern="^\+?[0-9()\-\s.]+$" title={t('phonePatternHint')} autoComplete="tel" inputMode="tel" type="tel" placeholder="+212 600-000000" className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-3 text-sm text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-all font-mono invalid:[&:not(:placeholder-shown)]:border-red-500/50" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

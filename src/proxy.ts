@@ -10,31 +10,26 @@ export default async function proxy(req: NextRequest) {
 
   // Handle Admin routes
   if (pathname.startsWith('/admin')) {
-    const requestHeaders = new Headers(req.headers);
-    requestHeaders.set('x-seoh-admin-public', pathname === '/admin/login' || pathname === '/admin/forgot-password' ? '1' : '0');
-
     if (pathname === '/admin/login' || pathname === '/admin/forgot-password') {
-      return NextResponse.next({ request: { headers: requestHeaders } });
+      return NextResponse.next();
     }
-    
+
     const sessionCookie = req.cookies.get('seoh_admin_session');
-    
+
     if (!sessionCookie) {
       return NextResponse.redirect(new URL('/admin/login', req.url));
     }
 
     try {
-      // Validate the signed token via jose
       const parsed = await decryptAdminSession(sessionCookie.value);
       if (!parsed || !parsed.adminId) {
         throw new Error('Invalid token payload');
       }
     } catch {
-      // If signature validation fails or it is expired, force re-login
       return NextResponse.redirect(new URL('/admin/login', req.url));
     }
 
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    return NextResponse.next();
   }
 
   // Handle storefront routes with next-intl

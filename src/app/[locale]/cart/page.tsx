@@ -1,8 +1,38 @@
 'use client';
+import { useState } from 'react';
 import { useCart } from '@/components/CartContext';
 import { Link } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
 import { getOrderLimitViolation } from '@/lib/order-limits';
+
+function QuantityInput({ defaultValue, max, onCommit, ariaLabel }: { defaultValue: number; max: number; onCommit: (value: number) => void; ariaLabel?: string }) {
+  const [draft, setDraft] = useState(String(defaultValue));
+
+  function commit() {
+    const parsed = Number(draft);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      setDraft(String(defaultValue));
+      return;
+    }
+    const next = Math.min(max, Math.max(1, parsed));
+    setDraft(String(next));
+    onCommit(next);
+  }
+
+  return (
+    <input
+      type="number"
+      min={1}
+      max={max}
+      value={draft}
+      aria-label={ariaLabel}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+      className="bg-zinc-900 border border-zinc-800 rounded-md w-16 text-center py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-colors"
+    />
+  );
+}
 
 export default function CartPage() {
   const { items, removeFromCart, updateQuantity, total, orderLimits } = useCart();
@@ -44,14 +74,12 @@ export default function CartPage() {
                   <p className="text-[#cca43b] font-mono text-sm mt-1">{item.price} MAD</p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <input 
-                    type="number" 
-                    min="1" 
+                  <QuantityInput
+                    key={`${item.id}-${item.quantity}`}
+                    defaultValue={item.quantity}
                     max={Math.min(item.stock ?? 20, 20)}
-                    value={item.quantity} 
-                    onChange={(e) => updateQuantity(item.id, parseInt(e.target.value) || 1)}
-                    aria-label={`${t('quantity')}: ${item.name}`}
-                    className="bg-zinc-900 border border-zinc-800 rounded-md w-16 text-center py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-colors"
+                    onCommit={(value) => updateQuantity(item.id, value)}
+                    ariaLabel={`${t('quantity')}: ${item.name}`}
                   />
                   <button onClick={() => removeFromCart(item.id)} className="text-xs text-zinc-500 hover:text-red-400 uppercase tracking-wider underline transition-colors">
                     {t('remove')}

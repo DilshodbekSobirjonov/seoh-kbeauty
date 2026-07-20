@@ -74,7 +74,7 @@ export default function LoginPage() {
               type="email"
               required
               autoComplete="username"
-              placeholder="sobirjonovdilshodbek1@gmail.com"
+              placeholder="admin@example.com"
               className="w-full rounded-xl border border-neutral-800 bg-black/40 p-3.5 font-mono text-sm text-white placeholder-gray-600 transition-all focus:border-[#cca43b] focus:outline-none focus:ring-1 focus:ring-[#cca43b]"
             />
           </div>

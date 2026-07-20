@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { ImageIcon } from 'lucide-react';
 import { Link } from '@/i18n/routing';
@@ -51,20 +52,20 @@ export default function ProductCard({ product }: { product: Product }) {
   const outOfStock = product.stock <= 0;
 
   return (
-    <div className="product-card-wrapper">
+    <article className="product-card-wrapper group relative bg-[#0E0E0E] border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.28)] rounded-[20px] overflow-hidden flex flex-col h-full shadow-lg transition-all duration-300 z-10">
       <Link
         href={`/product/${product.slug}`}
-        className="group relative bg-[#0E0E0E] border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.28)] rounded-[20px] overflow-hidden flex flex-col h-full shadow-lg transition-all duration-300 cursor-pointer z-10"
+        className="flex flex-col flex-grow"
       >
-        {/* ── Image Area ── */}
+        {/* Image Area */}
         <div className="relative aspect-square overflow-hidden bg-[#161616] flex-shrink-0">
           {mainImage ? (
-            <img
+            <Image
               src={mainImage}
               alt={product.name}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
-              loading="lazy"
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#181713] to-[#0E0E0E] text-[#5A5550]">
@@ -90,43 +91,39 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        {/* ── Info Area ── */}
+        {/* Info Area */}
         <div className="p-4 sm:p-5 flex flex-col flex-grow">
-          {/* Category */}
           <span className="text-[9px] font-mono font-bold tracking-[0.18em] uppercase text-[#C9A84C] mb-1.5">
             {product.category?.slug.toUpperCase()}
           </span>
-
-          {/* Name */}
           <h3 className="font-serif text-sm sm:text-base font-semibold text-[#F2EDE4] group-hover:text-[#C9A84C] transition-colors leading-snug line-clamp-2 mb-2 flex-grow">
             {product.name}
           </h3>
-
-          {/* Price + CTA */}
-          <div className="flex items-center justify-between pt-3 border-t border-[#1E1E1E] gap-2">
-            <div>
-              <p className="text-[9px] text-[#5A5550] font-mono uppercase tracking-wider">{t('price')}</p>
-              <p className="font-serif text-base sm:text-lg font-bold text-[#E8C96A] leading-none mt-0.5">
-                {product.price} <span className="text-xs font-sans text-[#9A9590] font-normal">MAD</span>
-              </p>
-            </div>
-
-            <button
-              onClick={handleAddToCart}
-              disabled={outOfStock || added}
-              className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-[10px] font-bold font-mono uppercase tracking-wider transition-all duration-200 ${
-                outOfStock
-                  ? 'bg-[#161616] text-[#5A5550] cursor-not-allowed'
-                  : added
-                  ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-[rgba(201,168,76,0.12)] border border-[rgba(201,168,76,0.3)] text-[#E8C96A] hover:bg-[rgba(201,168,76,0.22)] hover:border-[rgba(201,168,76,0.55)] hover:scale-105 active:scale-95'
-              }`}
-            >
-              {outOfStock ? t('stockOut') : added ? `✓ ${t('addedToCart')}` : t('addToCart')}
-            </button>
+          <div className="pt-3 border-t border-[#1E1E1E]">
+            <p className="text-[9px] text-[#5A5550] font-mono uppercase tracking-wider">{t('price')}</p>
+            <p className="font-serif text-base sm:text-lg font-bold text-[#E8C96A] leading-none mt-0.5">
+              {product.price} <span className="text-xs font-sans text-[#9A9590] font-normal">MAD</span>
+            </p>
           </div>
         </div>
       </Link>
-    </div>
+
+      {/* Add to cart button outside of the Link */}
+      <div className="px-4 sm:px-5 pb-4 sm:pb-5">
+        <button
+          onClick={handleAddToCart}
+          disabled={outOfStock || added}
+          className={`w-full px-3.5 py-2 rounded-xl text-[10px] font-bold font-mono uppercase tracking-wider transition-all duration-200 ${
+            outOfStock
+              ? 'bg-[#161616] text-[#5A5550] cursor-not-allowed'
+              : added
+              ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30'
+              : 'bg-[rgba(201,168,76,0.12)] border border-[rgba(201,168,76,0.3)] text-[#E8C96A] hover:bg-[rgba(201,168,76,0.22)] hover:border-[rgba(201,168,76,0.55)] hover:scale-105 active:scale-95'
+          }`}
+        >
+          {outOfStock ? t('stockOut') : added ? `✓ ${t('addedToCart')}` : t('addToCart')}
+        </button>
+      </div>
+    </article>
   );
 }

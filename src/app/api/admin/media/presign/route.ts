@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { requireAuth } from '@/lib/auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
 import { createUploadGrant, StorageConfigurationError, uploadPurposes } from '@/lib/storage';
+import { verifyCsrfOrigin } from '@/lib/csrf';
 
 const requestSchema = z.object({
   filename: z.string().trim().min(1).max(255),
@@ -12,6 +13,9 @@ const requestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    if (!verifyCsrfOrigin(request)) {
+      return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
+    }
     const admin = await requireAuth();
     const limit = await consumeRateLimit('media-presign', admin.id, 60, 10 * 60);
     if (!limit.allowed) {

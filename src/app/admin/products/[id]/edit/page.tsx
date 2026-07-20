@@ -14,5 +14,5 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   ]);
   if (!product) notFound();
 
-  return <ProductForm categories={categories} brands={brands} product={product} saveProductAction={updateProduct.bind(null, id)} />;
+  return <ProductForm categories={categories} brands={brands} product={{ ...product, price: Number(product.price) }} saveProductAction={updateProduct.bind(null, id)} />;
 }

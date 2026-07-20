@@ -15,7 +15,7 @@ export default async function AdminFAQs() {
     prisma.siteSettings.upsert({
       where: { id: 'default' },
       update: {},
-      create: { id: 'default', adminRecoveryEmail: 'sobirjonovdilshodbek1@gmail.com' },
+      create: { id: 'default', adminRecoveryEmail: '' },
     }),
   ]);
 

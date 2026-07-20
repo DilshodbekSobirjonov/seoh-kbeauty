@@ -35,7 +35,7 @@ export default async function AdminProducts() {
                 <td className="px-4 py-3"><div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#1E1E1E] bg-[#161616]">{product.images[0] ? <img src={product.images[0]} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5 text-[#3A3A38]" />}</div></td>
                 <td className="px-4 py-3"><p className="text-sm font-medium text-[#F2EDE4]">{product.name}</p><p className="mt-0.5 text-[10px] font-mono text-[#5A5550]">{product.slug}</p></td>
                 <td className="px-4 py-3"><span className="rounded-lg border border-[#1E1E1E] bg-[#161616] px-2.5 py-1 text-[10px] font-mono text-[#9A9590]">{product.category.name}</span></td>
-                <td className="px-4 py-3 text-sm font-bold font-mono text-[#C9A84C]">{product.price.toFixed(2)} MAD</td>
+                <td className="px-4 py-3 text-sm font-bold font-mono text-[#C9A84C]">{Number(product.price).toFixed(2)} MAD</td>
                 <td className="px-4 py-3"><span className={`admin-badge ${product.stock > 10 ? 'admin-badge-instock' : product.stock > 0 ? 'admin-badge-low' : 'admin-badge-out'}`}>{product.stock > 10 ? `${product.stock} in stock` : product.stock > 0 ? `Low: ${product.stock}` : 'Out'}</span></td>
                 <td className="px-4 py-3"><span className={product.isActive ? 'admin-badge admin-badge-delivered' : 'admin-badge admin-badge-cancelled'}>{product.isActive ? 'Live' : 'Hidden'}</span></td>
                 <td className="px-4 py-3"><div className="flex items-center gap-1">

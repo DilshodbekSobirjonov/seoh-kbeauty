@@ -18,11 +18,11 @@ Never commit `.env`, Gmail App Passwords, R2 secrets, or database credentials.
 
 ## Cloudflare R2 uploads
 
-The configured account ID is `c17088ff901578c13fb0d59ec64286cc` and the bucket is `seohk`. The S3 client endpoint must not include the bucket path:
+The account ID and bucket name are set via environment variables (`R2_ACCOUNT_ID`, `R2_BUCKET_NAME`). The S3 client endpoint must not include the bucket path:
 
-`https://c17088ff901578c13fb0d59ec64286cc.r2.cloudflarestorage.com`
+`https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`
 
-In Cloudflare, create an R2 API token with Object Read & Write permission scoped only to `seohk`. Add the generated Access Key ID and Secret Access Key to Railway using the `R2_*` variables in `.env.example`.
+In Cloudflare, create an R2 API token with Object Read & Write permission scoped only to your bucket. Add the generated Access Key ID and Secret Access Key to Railway using the `R2_*` variables in `.env.example`.
 
 Direct browser uploads use short-lived, content-type-restricted presigned PUT URLs. In the R2 bucket settings, add a CORS policy based on `cloudflare-r2-cors.example.json` and replace the example production origin with the exact deployed domain. Keep `http://localhost:3000` only if local upload testing is needed.
 
@@ -30,7 +30,7 @@ The R2 S3 API remains private. Public media is streamed through `/api/media/:id`
 
 ## Admin recovery email
 
-The initial sign-in and recovery address is `sobirjonovdilshodbek1@gmail.com`. Both addresses can be changed under Admin → Settings after confirming the current password.
+The initial sign-in address is set via the `ADMIN_EMAIL` environment variable during seed. Both the login and recovery addresses can be changed under Admin → Settings after confirming the current password.
 
 For Gmail SMTP:
 

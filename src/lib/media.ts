@@ -48,18 +48,31 @@ export async function validateMediaReferences(
 export async function deleteMediaIfOrphaned(url: string | null | undefined) {
   const id = mediaIdFromUrl(url);
   if (!id) return;
-  const asset = await prisma.mediaAsset.findUnique({ where: { id } });
-  if (!asset) return;
 
   const stableUrl = `/api/media/${id}`;
-  const [products, brands, reviews, videos] = await Promise.all([
-    prisma.product.count({ where: { images: { has: stableUrl } } }),
-    prisma.brand.count({ where: { logoUrl: stableUrl } }),
-    prisma.testimonial.count({ where: { photoOrVideoUrl: stableUrl } }),
-    prisma.productVideo.count({ where: { videoUrl: stableUrl } }),
-  ]);
-  if (products + brands + reviews + videos > 0) return;
 
-  await removeStoredObject(asset.storageKey);
-  await prisma.mediaAsset.delete({ where: { id } });
+  const deletedAsset = await prisma.$transaction(async (tx) => {
+    const asset = await tx.mediaAsset.findUnique({ where: { id } });
+    if (!asset) return null;
+
+    const [products, brands, reviews, videos] = await Promise.all([
+      tx.product.count({ where: { images: { has: stableUrl } } }),
+      tx.brand.count({ where: { logoUrl: stableUrl } }),
+      tx.testimonial.count({ where: { photoOrVideoUrl: stableUrl } }),
+      tx.productVideo.count({ where: { videoUrl: stableUrl } }),
+    ]);
+    if (products + brands + reviews + videos > 0) return null;
+
+    await tx.mediaAsset.delete({ where: { id } });
+    return asset;
+  });
+
+  if (deletedAsset) {
+    try {
+      await removeStoredObject(deletedAsset.storageKey);
+    } catch {
+      // R2 deletion failure is non-fatal; the DB record is already removed
+      // so the orphan won't block future operations.
+    }
+  }
 }

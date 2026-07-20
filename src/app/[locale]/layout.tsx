@@ -60,8 +60,8 @@ export default async function LocaleLayout({
       <body className="bg-[#050505] text-white antialiased min-h-screen flex flex-col font-sans selection:bg-[#cca43b] selection:text-black">
         <NextIntlClientProvider messages={messages}>
           <CartProvider orderLimits={{
-            minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
-            maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
+            minimumOrderAmount: Number(settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT),
+            maximumOrderAmount: Number(settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT),
           }}>
             <RouteScrollReset />
             <Header announcement={

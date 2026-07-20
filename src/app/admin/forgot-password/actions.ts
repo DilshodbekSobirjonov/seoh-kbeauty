@@ -39,7 +39,7 @@ async function recoveryContext(formData: FormData) {
     prisma.siteSettings.upsert({
       where: { id: 'default' },
       update: {},
-      create: { id: 'default', adminRecoveryEmail: signedInAdmin?.email || 'sobirjonovdilshodbek1@gmail.com' },
+      create: { id: 'default', adminRecoveryEmail: signedInAdmin?.email || '' },
     }),
     signedInAdmin ? Promise.resolve(signedInAdmin) : prisma.admin.findFirst({ orderBy: { createdAt: 'asc' } }),
   ]);

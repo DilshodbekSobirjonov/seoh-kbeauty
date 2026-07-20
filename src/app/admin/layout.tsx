@@ -1,7 +1,6 @@
 import '../globals.css';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { LayoutDashboard, Package, Tag, ShoppingBag, MessageSquare, Video, HelpCircle, LogOut, Sparkles, Mail, Settings } from 'lucide-react';
 import { getAuthenticatedAdmin } from '@/lib/auth';
 
@@ -20,13 +19,10 @@ const navItems = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-  const requestHeaders = await headers();
-  const isPublicAdminRoute = requestHeaders.get('x-seoh-admin-public') === '1';
   const session = cookieStore.get('seoh_admin_session');
   const admin = session ? await getAuthenticatedAdmin() : null;
 
   if (!admin) {
-    if (!isPublicAdminRoute) redirect('/admin/login');
     return (
       <html lang="en">
         <body style={{ background: 'var(--black-deep)', color: 'var(--text-primary)' }} className="antialiased min-h-screen">

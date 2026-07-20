@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
 import { cookies } from 'next/headers';
+import { env } from './env';
 
 export type AdminSessionPayload = JWTPayload & {
   adminId: string;
@@ -8,11 +9,7 @@ export type AdminSessionPayload = JWTPayload & {
 };
 
 function getSessionKey() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error('JWT_SECRET must be configured with at least 32 characters.');
-  }
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(env.JWT_SECRET);
 }
 
 export async function createAdminSession(payload: { adminId: string; email: string; sessionVersion: number }) {

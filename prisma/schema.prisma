@@ -31,7 +31,7 @@ model Product {
   name          String
   slug          String         @unique
   description   String
-  price         Float // in MAD
+  price         Decimal @db.Decimal(12, 2)
   images        String[] // Array of URLs
   stock         Int
   skinConcern   String? // E.g., acne, pigmentation, dryness
@@ -44,6 +44,9 @@ model Product {
   productVideos ProductVideo[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([brandId])
 }
 
 enum OrderStatus {
@@ -66,11 +69,12 @@ enum PaymentStatus {
 model Order {
   id              String        @id @default(cuid())
   idempotencyKey  String?       @unique
+  requestHash     String?
   customerName    String
   customerPhone   String
   customerAddress String
   city            String
-  totalAmount     Float
+  totalAmount     Decimal @db.Decimal(12, 2)
   status          OrderStatus   @default(PENDING)
   paymentMethod   PaymentMethod @default(COD)
   paymentStatus   PaymentStatus @default(UNPAID)
@@ -81,6 +85,9 @@ model Order {
   items           OrderItem[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  @@index([createdAt])
+  @@index([status, createdAt])
 }
 
 model OrderItem {
@@ -90,9 +97,11 @@ model OrderItem {
   productId    String
   product      Product  @relation(fields: [productId], references: [id])
   quantity     Int
-  priceAtOrder Float
+  priceAtOrder Decimal @db.Decimal(12, 2)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([productId])
 }
 
 model Admin {
@@ -158,11 +167,11 @@ model AdminRecoveryCode {
 
 model SiteSettings {
   id                    String   @id @default("default")
-  adminRecoveryEmail    String   @default("sobirjonovdilshodbek1@gmail.com")
+  adminRecoveryEmail    String   @default("")
   resendApiKeyEncrypted String?
   resendFromEmail       String?
-  minimumOrderAmount    Float    @default(100)
-  maximumOrderAmount    Float    @default(50000)
+  minimumOrderAmount    Decimal  @default(100) @db.Decimal(12, 2)
+  maximumOrderAmount    Decimal  @default(50000) @db.Decimal(12, 2)
   instagramUrl          String?
   facebookUrl           String?
   tiktokUrl             String?

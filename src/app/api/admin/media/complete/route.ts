@@ -2,11 +2,15 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { hasValidFileSignature, inspectStoredObject, removeStoredObject, verifyUploadGrant } from '@/lib/storage';
+import { verifyCsrfOrigin } from '@/lib/csrf';
 
 const requestSchema = z.object({ token: z.string().min(20) });
 
 export async function POST(request: Request) {
   try {
+    if (!verifyCsrfOrigin(request)) {
+      return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
+    }
     const admin = await requireAuth();
     const { token } = requestSchema.parse(await request.json());
     const grant = await verifyUploadGrant(token);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import ProductCard from '@/components/ProductCard';
@@ -85,11 +86,13 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
       <section className="relative flex min-h-[calc(100svh-92px)] items-center overflow-hidden py-12 sm:min-h-[calc(100svh-104px)] sm:py-24">
         {/* Background Image */}
         <div className="absolute inset-0 z-0">
-          <img
+          <Image
             src="/images/seoul-casablanca-hero.jpg"
             alt="SEOH K-Beauty Hero Background"
-            className="w-full h-full object-cover object-center lg:object-[center_30%]"
-            referrerPolicy="no-referrer"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center lg:object-[center_30%]"
           />
           {/* Gradients for high legibility */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 md:via-black/70 to-black/25" />
@@ -204,9 +207,9 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
                       href={`/product/${video.product.slug}`}
                       className="group/product flex items-center gap-3 border-t border-[#242424] bg-[#111111] p-3 transition-colors hover:bg-[#171717] sm:p-4"
                     >
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] sm:h-14 sm:w-14">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#1A1A1A] sm:h-14 sm:w-14">
                         {video.product.images[0]
-                          ? <img src={video.product.images[0]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          ? <Image src={video.product.images[0]} alt="" fill sizes="56px" className="object-cover" />
                           : <div className="flex h-full w-full items-center justify-center font-mono text-[8px] text-[#5A5550]">SEOH</div>}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -256,7 +259,7 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
             { href: '/shop?category=gift-sets', img: '/images/giftbox-hero.jpg', tag: t('giftTag'), title: t('giftSets'), desc: t('giftDesc') },
           ].map(({ href, img, tag, title, desc }) => (
             <Link key={href} href={href} className="group relative flex-shrink-0 w-[72vw] sm:w-auto h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.45)] cursor-pointer shadow-xl transition-all duration-300">
-              <img src={img} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" referrerPolicy="no-referrer" />
+              <Image src={img} alt={title} fill sizes="(max-width: 640px) 72vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent flex flex-col justify-end p-6 gap-2">
                 <span className="text-[9px] font-mono text-[#E8C96A] uppercase tracking-widest font-bold">{tag}</span>
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white group-hover:text-[#C9A84C] transition-colors">{title}</h3>
@@ -315,13 +318,13 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
                 {visibleReviews.map((review) => (
                   <article key={review.id} className="review-card group overflow-hidden rounded-xl border border-[#242424] bg-[#161616] p-2 shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.45)] hover:shadow-[0_18px_42px_rgba(0,0,0,0.36)] sm:rounded-2xl sm:p-3">
-                    <div className="aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#080808] sm:rounded-xl">
-                      <img
+                    <div className="relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#080808] sm:rounded-xl">
+                      <Image
                         src={review.photoOrVideoUrl}
                         alt={review.quote || t('reviewAlt', { name: review.name })}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain"
+                        fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-contain"
                       />
                     </div>
                     <div className="px-0.5 pb-1 pt-3 text-center sm:px-1 sm:pb-2 sm:pt-4">

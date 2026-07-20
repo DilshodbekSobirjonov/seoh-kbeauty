@@ -1,9 +1,35 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import AddToCartButton from '@/components/AddToCartButton';
 import ProductGallery from '@/components/ProductGallery';
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
+
+export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
+    select: { name: true, description: true, images: true },
+  });
+  if (!product) return { title: 'Product Not Found' };
+
+  return {
+    title: product.name,
+    description: product.description.slice(0, 160),
+    openGraph: {
+      title: product.name,
+      description: product.description.slice(0, 160),
+      images: product.images[0] ? [{ url: product.images[0] }] : undefined,
+    },
+  };
+}
 
 export default async function ProductPage({
   params,
@@ -38,7 +64,7 @@ export default async function ProductPage({
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-widest text-[#cca43b] font-bold font-mono">{product.category.name}</p>
           <h1 className="text-3xl md:text-4xl font-serif text-white tracking-wide">{product.name}</h1>
-          <p className="text-2xl font-mono text-zinc-200 border-b border-zinc-900 pb-4">{product.price} MAD</p>
+          <p className="text-2xl font-mono text-zinc-200 border-b border-zinc-900 pb-4">{Number(product.price)} MAD</p>
         </div>
         
         <div className="text-zinc-400 leading-relaxed text-sm">
@@ -55,7 +81,7 @@ export default async function ProductPage({
         <AddToCartButton product={{
           id: product.id,
           name: product.name,
-          price: product.price,
+          price: Number(product.price),
           slug: product.slug,
           image: product.images[0],
           stock: product.stock,

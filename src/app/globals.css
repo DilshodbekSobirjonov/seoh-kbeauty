@@ -106,17 +106,32 @@ body {
   border: 1px solid rgba(255,255,255,0.05);
 }
 
-/* Storefront navigation keeps its original near-black tone at 60% opacity. */
+/* Storefront navigation glassmorphism with Samsung/older-browser fallback.
+   Samsung Internet needs transform: translateZ(0) to composite backdrop-filter
+   on sticky elements. The @supports gate keeps a solid bg on browsers that
+   report support but fail to render it (rare edge). */
 .storefront-glass-nav {
- background: rgba(8, 8, 8, 0.48) !important;
-  backdrop-filter: blur(22px) saturate(1.35) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.35) !important;
-  border-bottom: 1px solid rgba(201, 168, 76, 0.16);
+  background: rgba(8, 8, 8, 0.92);
+  transform: translateZ(0);
 }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .storefront-glass-nav {
+    background: rgba(8, 8, 8, 0.55);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
+}
+
 .storefront-glass-drawer {
-  background: rgba(11, 11, 11, 0.6);
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  background: rgba(11, 11, 11, 0.92);
+  transform: translateZ(0);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .storefront-glass-drawer {
+    background: rgba(11, 11, 11, 0.55);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
 }
 
 /* Mobile videos stay in one swipeable row without a distracting scrollbar. */

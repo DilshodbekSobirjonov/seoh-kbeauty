@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
+import Link from 'next/link';
 import { Archive, CheckCircle2, MapPin, Phone, ShoppingBag } from 'lucide-react';
 import { z } from 'zod';
 import AdminActionForm, { type AdminActionState } from '@/components/admin/AdminActionForm';
@@ -31,11 +32,28 @@ function getActionCopy(status: OrderStatus) {
   return null;
 }
 
-export default async function AdminOrders() {
+const PAGE_SIZE = 20;
+
+export default async function AdminOrders({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string }>;
+}) {
   await requireAuth();
+  const params = await searchParams;
+  const requestedPage = Number(params.page ?? '1');
+  const rawPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const totalCount = await prisma.order.count();
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const page = Math.min(rawPage, totalPages);
+  const skip = (page - 1) * PAGE_SIZE;
+
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
-    include: { items: { include: { product: true } } },
+    skip,
+    take: PAGE_SIZE,
+    include: { items: { include: { product: { select: { id: true, name: true, images: true } } } } },
   });
 
   async function updateStatus(_state: AdminActionState, formData: FormData): Promise<AdminActionState> {
@@ -61,7 +79,7 @@ export default async function AdminOrders() {
           },
           data: {
             status,
-            paymentStatus: status === 'DELIVERED' ? 'PAID' : 'UNPAID',
+            ...(status === 'DELIVERED' ? { paymentStatus: 'PAID' as const } : {}),
             deliveredAt: status === 'DELIVERED' ? new Date() : null,
             cancelledAt: status === 'CANCELLED' ? new Date() : null,
             stockRestocked: status === 'CANCELLED' ? true : order.stockRestocked,
@@ -249,6 +267,26 @@ export default async function AdminOrders() {
           {renderOrdersTable(historyOrders, 'Order history is empty')}
         </div>
       </section>
+
+      {totalPages > 1 && (
+        <nav className="flex items-center justify-center gap-4 pt-4" aria-label="Orders pagination">
+          <Link
+            href={`/admin/orders?page=${Math.max(1, page - 1)}`}
+            aria-disabled={page === 1}
+            className={`px-4 py-2 text-xs font-mono uppercase tracking-wider rounded-md border ${page === 1 ? 'border-[#1E1E1E] text-[#3A3A38] pointer-events-none' : 'border-[#C9A84C]/30 text-[#C9A84C] hover:bg-[#C9A84C]/10'}`}
+          >
+            Previous
+          </Link>
+          <span className="text-xs font-mono text-[#5A5550]">Page {page} of {totalPages}</span>
+          <Link
+            href={`/admin/orders?page=${Math.min(totalPages, page + 1)}`}
+            aria-disabled={page === totalPages}
+            className={`px-4 py-2 text-xs font-mono uppercase tracking-wider rounded-md border ${page === totalPages ? 'border-[#1E1E1E] text-[#3A3A38] pointer-events-none' : 'border-[#C9A84C]/30 text-[#C9A84C] hover:bg-[#C9A84C]/10'}`}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

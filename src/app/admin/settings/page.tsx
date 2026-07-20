@@ -18,7 +18,7 @@ export default async function AdminSettingsPage() {
   const settings = await prisma.siteSettings.upsert({
     where: { id: 'default' },
     update: {},
-    create: { id: 'default', adminRecoveryEmail: 'sobirjonovdilshodbek1@gmail.com' },
+    create: { id: 'default', adminRecoveryEmail: '' },
   });
   const resendFromEmail = settings.resendFromEmail || process.env.RESEND_FROM_EMAIL?.trim().toLowerCase() || '';
   const hasStoredResendKey = Boolean(settings.resendApiKeyEncrypted);
@@ -67,7 +67,7 @@ export default async function AdminSettingsPage() {
           />
           <SettingsForm loginEmail={admin.email} recoveryEmail={settings.adminRecoveryEmail} />
           <PasswordChangeForm />
-          <OrderLimitsForm minimumOrderAmount={settings.minimumOrderAmount} maximumOrderAmount={settings.maximumOrderAmount} />
+          <OrderLimitsForm minimumOrderAmount={Number(settings.minimumOrderAmount)} maximumOrderAmount={Number(settings.maximumOrderAmount)} />
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-24">

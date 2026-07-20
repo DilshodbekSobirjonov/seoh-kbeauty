@@ -1,11 +1,18 @@
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { removeStoredObject } from '@/lib/storage';
+import { verifyCsrfOrigin } from '@/lib/csrf';
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    if (!verifyCsrfOrigin(request)) {
+      return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
+    }
     await requireAuth();
     const { id } = await context.params;
+    if (!id || !/^c[a-z0-9]{24}$/.test(id)) {
+      return Response.json({ error: 'Invalid media ID.' }, { status: 400 });
+    }
     const asset = await prisma.mediaAsset.findUnique({ where: { id } });
     if (!asset) return new Response(null, { status: 204 });
 

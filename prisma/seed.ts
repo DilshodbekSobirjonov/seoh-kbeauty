@@ -272,7 +272,7 @@ async function main() {
   }
 
   // ─── Admin user ───
-  const adminEmail = (process.env.ADMIN_EMAIL || 'sobirjonovdilshodbek1@gmail.com').trim().toLowerCase()
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase()
   let admin = await prisma.admin.findFirst({ orderBy: { createdAt: 'asc' } })
   if (!admin) {
     const initialPassword = process.env.ADMIN_INITIAL_PASSWORD

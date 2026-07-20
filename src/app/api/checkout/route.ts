@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit } from '@/lib/rate-limit';
@@ -30,6 +31,7 @@ function requestIp(request: Request) {
 
 export async function POST(request: Request) {
   let parsedIdempotencyKey: string | undefined;
+  let computedRequestHash: string | undefined;
   try {
     const contentLength = Number(request.headers.get('content-length') || 0);
     if (contentLength > 50_000) return Response.json({ success: false, error: 'Request too large.' }, { status: 413 });
@@ -43,11 +45,6 @@ export async function POST(request: Request) {
     }
     const input = checkoutSchema.parse(JSON.parse(rawBody));
     parsedIdempotencyKey = input.idempotencyKey;
-    const existing = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-    if (existing) return Response.json({ success: true, orderId: existing.id });
-
-    const limit = await consumeRateLimit('checkout', requestIp(request), 8, 60 * 60);
-    if (!limit.allowed) return Response.json({ success: false, error: 'Too many orders. Please contact support if you need help.' }, { status: 429 });
 
     const quantities = new Map<string, number>();
     for (const item of input.items) quantities.set(item.id, (quantities.get(item.id) || 0) + item.quantity);
@@ -55,6 +52,24 @@ export async function POST(request: Request) {
     if (requestedItems.some((item) => item.quantity > 20)) {
       return Response.json({ success: false, error: 'Maximum quantity is 20 per product.' }, { status: 400 });
     }
+
+    const normalizedRequest = JSON.stringify({
+      customer: { name: input.name.trim(), phone: input.phone.trim(), address: input.address.trim(), city: input.city.trim(), notes: (input.notes || '').trim() },
+      items: [...requestedItems].sort((a, b) => a.id.localeCompare(b.id)),
+    });
+    const requestHash = createHash('sha256').update(normalizedRequest).digest('hex');
+    computedRequestHash = requestHash;
+
+    const existing = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+    if (existing) {
+      if (existing.requestHash && existing.requestHash !== requestHash) {
+        return Response.json({ success: false, error: 'Idempotency key was used for another request.' }, { status: 409 });
+      }
+      return Response.json({ success: true, orderId: existing.id });
+    }
+
+    const limit = await consumeRateLimit('checkout', requestIp(request), 8, 60 * 60);
+    if (!limit.allowed) return Response.json({ success: false, error: 'Too many orders. Please contact support if you need help.' }, { status: 429 });
 
     const order = await prisma.$transaction(async (tx) => {
       const [products, settings] = await Promise.all([
@@ -69,17 +84,17 @@ export async function POST(request: Request) {
       ]);
       if (products.length !== requestedItems.length) throw new Error('PRODUCT_UNAVAILABLE');
 
-      let totalAmount = 0;
       const orderItems = [];
+      let totalAmount = new Prisma.Decimal(0);
       for (const requested of requestedItems) {
         const product = products.find((candidate) => candidate.id === requested.id)!;
-        totalAmount += product.price * requested.quantity;
+        totalAmount = totalAmount.add(new Prisma.Decimal(product.price.toString()).mul(requested.quantity));
         orderItems.push({ productId: product.id, quantity: requested.quantity, priceAtOrder: product.price });
       }
 
-      const violation = getOrderLimitViolation(totalAmount, {
-        minimumOrderAmount: settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT,
-        maximumOrderAmount: settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT,
+      const violation = getOrderLimitViolation(totalAmount.toNumber(), {
+        minimumOrderAmount: Number(settings?.minimumOrderAmount ?? DEFAULT_MINIMUM_ORDER_AMOUNT),
+        maximumOrderAmount: Number(settings?.maximumOrderAmount ?? DEFAULT_MAXIMUM_ORDER_AMOUNT),
       });
       if (violation) throw new OrderLimitError(violation);
 
@@ -95,12 +110,13 @@ export async function POST(request: Request) {
       return tx.order.create({
         data: {
           idempotencyKey: input.idempotencyKey,
+          requestHash,
           customerName: input.name,
           customerPhone: input.phone,
           customerAddress: input.address,
           city: input.city,
           notes: input.notes || null,
-          totalAmount: Math.round(totalAmount * 100) / 100,
+          totalAmount,
           status: 'PENDING',
           paymentMethod: 'COD',
           paymentStatus: 'UNPAID',
@@ -113,7 +129,12 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && parsedIdempotencyKey) {
       const existing = await prisma.order.findUnique({ where: { idempotencyKey: parsedIdempotencyKey } });
-      if (existing) return Response.json({ success: true, orderId: existing.id });
+      if (existing) {
+        if (computedRequestHash && existing.requestHash && existing.requestHash !== computedRequestHash) {
+          return Response.json({ success: false, error: 'Idempotency key was used for another request.' }, { status: 409 });
+        }
+        return Response.json({ success: true, orderId: existing.id });
+      }
     }
     if (error instanceof z.ZodError) {
       return Response.json({ success: false, error: error.issues[0]?.message || 'Invalid order details.' }, { status: 400 });
