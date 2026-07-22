@@ -5,32 +5,54 @@ import { Link } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
 import { getOrderLimitViolation } from '@/lib/order-limits';
 
-function QuantityInput({ defaultValue, max, onCommit, ariaLabel }: { defaultValue: number; max: number; onCommit: (value: number) => void; ariaLabel?: string }) {
-  const [draft, setDraft] = useState(String(defaultValue));
+import { Plus, Minus, Trash2 } from 'lucide-react';
 
-  function commit() {
-    const parsed = Number(draft);
-    if (!Number.isInteger(parsed) || parsed < 1) {
-      setDraft(String(defaultValue));
-      return;
+function QuantityInput({ defaultValue, max, onCommit, ariaLabel }: { defaultValue: number; max: number; onCommit: (value: number) => void; ariaLabel?: string }) {
+  const [val, setVal] = useState(defaultValue);
+
+  const handleDecrease = () => {
+    if (val > 1) {
+      const next = val - 1;
+      setVal(next);
+      onCommit(next);
     }
-    const next = Math.min(max, Math.max(1, parsed));
-    setDraft(String(next));
-    onCommit(next);
-  }
+  };
+
+  const handleIncrease = () => {
+    if (val < max) {
+      const next = val + 1;
+      setVal(next);
+      onCommit(next);
+    }
+  };
 
   return (
-    <input
-      type="number"
-      min={1}
-      max={max}
-      value={draft}
-      aria-label={ariaLabel}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-      className="bg-zinc-900 border border-zinc-800 rounded-md w-16 text-center py-1.5 text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b] transition-colors"
-    />
+    <div className="flex items-center bg-[#161616] border border-[#262626] rounded-xl p-1 shadow-inner" aria-label={ariaLabel}>
+      <button
+        type="button"
+        onClick={handleDecrease}
+        disabled={val <= 1}
+        className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#262626] active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+        aria-label="Decrease quantity"
+      >
+        <Minus className="h-3.5 w-3.5" />
+      </button>
+
+      <span className="w-9 text-center font-mono text-sm font-bold text-[#F2EDE4] select-none">
+        {val}
+      </span>
+
+      <button
+        type="button"
+        onClick={handleIncrease}
+        disabled={val >= max}
+        className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9A9590] hover:text-[#F2EDE4] hover:bg-[#262626] active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+        aria-label="Increase quantity"
+        title={val >= max ? "Max stock reached" : "Increase quantity"}
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
   );
 }
 
@@ -81,8 +103,14 @@ export default function CartPage() {
                     onCommit={(value) => updateQuantity(item.id, value)}
                     ariaLabel={`${t('quantity')}: ${item.name}`}
                   />
-                  <button onClick={() => removeFromCart(item.id)} className="text-xs text-zinc-500 hover:text-red-400 uppercase tracking-wider underline transition-colors">
-                    {t('remove')}
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(item.id)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono text-zinc-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline uppercase tracking-wider">{t('remove')}</span>
                   </button>
                 </div>
               </div>

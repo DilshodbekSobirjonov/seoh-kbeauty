@@ -125,7 +125,7 @@ export default function Header({ announcement }: { announcement?: string | null 
             >
               <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
-                <span aria-hidden="true" className="absolute -top-1 -right-1 bg-[#C9A84C] text-black font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-[#080808]">
+                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 bg-red-600 text-white font-mono font-bold text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border border-red-900 shadow-md shadow-red-600/50">
                   {totalItems}
                 </span>
               )}
@@ -200,8 +200,12 @@ export default function Header({ announcement }: { announcement?: string | null 
                 className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(201,168,76,0.10)] border border-[rgba(201,168,76,0.25)] hover:bg-[rgba(201,168,76,0.18)] hover:border-[rgba(201,168,76,0.5)] text-[#C9A84C] hover:text-[#E8C96A] transition-all cursor-pointer shadow-sm"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
-                <span className="text-xs font-mono font-bold">
-                  {totalItems > 0 ? `${totalItems}` : '0'}
+                <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full transition-all ${
+                  totalItems > 0
+                    ? 'bg-red-600 text-white shadow-md shadow-red-600/40'
+                    : 'bg-zinc-800 text-[#9A9590]'
+                }`}>
+                  {totalItems}
                 </span>
               </Link>
             </div>
