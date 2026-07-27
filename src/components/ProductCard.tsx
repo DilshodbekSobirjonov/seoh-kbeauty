@@ -85,7 +85,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
           {/* Top badges */}
           <div className="absolute top-3 left-3 z-20">
-            <span className="inline-flex items-center bg-black/80 backdrop-blur-md text-[#E8C96A] border border-[rgba(201,168,76,0.35)] text-[9px] font-mono tracking-wider uppercase py-1 px-2.5 rounded-full">
+            <span className="inline-flex items-center bg-black/90 text-[#E8C96A] border border-[rgba(201,168,76,0.35)] text-[9px] font-mono tracking-wider uppercase py-1 px-2.5 rounded-full">
               {getConcernLabel(product.skinConcern)}
             </span>
           </div>

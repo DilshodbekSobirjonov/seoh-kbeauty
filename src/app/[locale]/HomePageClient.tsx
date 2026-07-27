@@ -20,6 +20,7 @@ interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: st
 
 function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; muted: boolean; className: string; ariaLabel: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -27,20 +28,21 @@ function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; mute
 
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
+        if (!shouldLoad) setShouldLoad(true);
         void video.play().catch(() => undefined);
       } else {
         video.pause();
       }
-    }, { rootMargin: '120px 0px', threshold: 0.15 });
+    }, { rootMargin: '200px 0px', threshold: 0.1 });
 
     observer.observe(video);
     return () => {
       observer.disconnect();
       video.pause();
     };
-  }, [src]);
+  }, [src, shouldLoad]);
 
-  return <video ref={videoRef} src={src} loop muted={muted} playsInline preload="metadata" aria-label={ariaLabel} className={className} />;
+  return <video ref={videoRef} src={shouldLoad ? src : undefined} loop muted={muted} playsInline preload="none" aria-label={ariaLabel} className={className} />;
 }
 
 export default function HomePageClient({ products, testimonials, beautyVideos, faqs }: { products: Product[], testimonials: Testimonial[], beautyVideos: BeautyVideo[], faqs: FAQ[] }) {
@@ -183,20 +185,20 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
 
             <div className="mobile-video-rail -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0">
               {visibleVideos.map((video, index) => (
-                <article key={video.id} className="group w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[20px] border border-[#242424] bg-[#080808] shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition duration-300 hover:-translate-y-1 hover:border-[rgba(201,168,76,0.4)] sm:mx-auto sm:w-full sm:max-w-[340px]">
+                <article key={video.id} className="group w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[20px] border border-[#242424] bg-[#080808] shadow-[0_18px_50px_rgba(0,0,0,0.35)] hover:border-[rgba(201,168,76,0.4)] sm:mx-auto sm:w-full sm:max-w-[340px]" style={{ contain: 'layout style paint' }}>
                   <div className="relative aspect-[9/16] overflow-hidden bg-black">
                     <ViewportVideo
                       src={video.videoUrl}
                       muted={videoWithSound !== video.id}
                       ariaLabel={t('beautyVideoLabel', { number: index + 1 })}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover"
                     />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/65 to-transparent" />
                     <button
                       type="button"
                       onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}
                       aria-label={videoWithSound === video.id ? t('muteVideo') : t('unmuteVideo')}
-                      className="absolute end-3 top-3 rounded-full border border-white/10 bg-black/60 p-2.5 backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A]"
+                      className="absolute end-3 top-3 rounded-full border border-white/10 bg-black/75 p-2.5 transition-colors hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A]"
                     >
                       {videoWithSound === video.id ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white" />}
                     </button>
@@ -258,8 +260,8 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
             { href: '/shop?category=cosmetics', img: '/images/media__1784284294783.jpg', tag: t('cosmeticsTag'), title: t('cosmetics'), desc: t('cosmeticsDesc') },
             { href: '/shop?category=gift-sets', img: '/images/giftbox-hero.jpg', tag: t('giftTag'), title: t('giftSets'), desc: t('giftDesc') },
           ].map(({ href, img, tag, title, desc }) => (
-            <Link key={href} href={href} className="group relative flex-shrink-0 w-[72vw] sm:w-auto h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.45)] cursor-pointer shadow-xl transition-all duration-300">
-              <Image src={img} alt={title} fill sizes="(max-width: 640px) 72vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+            <Link key={href} href={href} className="group relative flex-shrink-0 w-[72vw] sm:w-auto h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-[#1E1E1E] hover:border-[rgba(201,168,76,0.45)] cursor-pointer shadow-xl transition-[border-color] duration-300" style={{ contain: 'layout paint' }}>
+              <Image src={img} alt={title} fill sizes="(max-width: 640px) 72vw, 33vw" className="object-cover will-change-transform group-hover:scale-105 transition-transform duration-500" />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent flex flex-col justify-end p-6 gap-2">
                 <span className="text-[9px] font-mono text-[#E8C96A] uppercase tracking-widest font-bold">{tag}</span>
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white group-hover:text-[#C9A84C] transition-colors">{title}</h3>
