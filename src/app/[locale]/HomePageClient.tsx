@@ -8,7 +8,7 @@ import ProductCard from '@/components/ProductCard';
 import { VIDEOS_PER_PAGE } from '@/lib/videos';
 import { REVIEWS_PER_PAGE } from '@/lib/reviews';
 import {
-  ArrowRight, Volume2, VolumeX, Star,
+  ArrowRight, Play, Volume2, VolumeX, Star,
   Package, Truck, CreditCard, Headphones, ChevronDown
 } from 'lucide-react';
 
@@ -18,31 +18,76 @@ interface VideoProduct { id: string; name: string; slug: string; price: number; 
 interface BeautyVideo { id: string; videoUrl: string; product: VideoProduct | null }
 interface FAQ { id: string; questionFr: string; answerFr: string; questionEn: string; answerEn: string; questionAr: string; answerAr: string; order: number; isActive: boolean; }
 
-function ViewportVideo({ src, muted, className, ariaLabel }: { src: string; muted: boolean; className: string; ariaLabel: string }) {
+function ViewportVideo({
+  src,
+  muted,
+  className,
+  ariaLabel,
+  active,
+  onActivate,
+}: {
+  src: string;
+  muted: boolean;
+  className: string;
+  ariaLabel: string;
+  active: boolean;
+  onActivate: () => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
+  const [inViewport, setInViewport] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        if (!shouldLoad) setShouldLoad(true);
-        void video.play().catch(() => undefined);
-      } else {
-        video.pause();
-      }
-    }, { rootMargin: '200px 0px', threshold: 0.1 });
+      setInViewport(entry.isIntersecting && entry.intersectionRatio >= 0.2);
+    }, { threshold: 0.2 });
 
     observer.observe(video);
-    return () => {
-      observer.disconnect();
-      video.pause();
-    };
-  }, [src, shouldLoad]);
+    return () => observer.disconnect();
+  }, []);
 
-  return <video ref={videoRef} src={shouldLoad ? src : undefined} loop muted={muted} playsInline preload="none" aria-label={ariaLabel} className={className} />;
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (!active || !inViewport) {
+      video.pause();
+      video.load();
+      return;
+    }
+
+    void video.play().catch(() => undefined);
+  }, [active, inViewport, src]);
+
+  return (
+    <div className="relative h-full w-full">
+      <video
+        ref={videoRef}
+        src={active && inViewport ? src : undefined}
+        loop
+        muted={muted}
+        playsInline
+        preload="none"
+        aria-label={active ? ariaLabel : undefined}
+        aria-hidden={!active}
+        className={className}
+      />
+      {!active && (
+        <button
+          type="button"
+          onClick={onActivate}
+          aria-label={ariaLabel}
+          className="absolute inset-0 z-10 flex items-center justify-center bg-[#080808] text-[#E8C96A] transition-colors hover:bg-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E8C96A]"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[rgba(201,168,76,0.45)] bg-[rgba(201,168,76,0.12)]">
+            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+          </span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 export default function HomePageClient({ products, testimonials, beautyVideos, faqs }: { products: Product[], testimonials: Testimonial[], beautyVideos: BeautyVideo[], faqs: FAQ[] }) {
@@ -55,6 +100,7 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [videoWithSound, setVideoWithSound] = useState<string | null>(null);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(() => beautyVideos[0]?.id ?? null);
   const [visibleVideoCount, setVisibleVideoCount] = useState(VIDEOS_PER_PAGE);
   const [visibleReviewCount, setVisibleReviewCount] = useState(REVIEWS_PER_PAGE);
 
@@ -191,17 +237,21 @@ export default function HomePageClient({ products, testimonials, beautyVideos, f
                       src={video.videoUrl}
                       muted={videoWithSound !== video.id}
                       ariaLabel={t('beautyVideoLabel', { number: index + 1 })}
+                      active={activeVideoId === video.id}
+                      onActivate={() => setActiveVideoId(video.id)}
                       className="h-full w-full object-cover"
                     />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/65 to-transparent" />
-                    <button
-                      type="button"
-                      onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}
-                      aria-label={videoWithSound === video.id ? t('muteVideo') : t('unmuteVideo')}
-                      className="absolute end-3 top-3 rounded-full border border-white/10 bg-black/75 p-2.5 transition-colors hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A]"
-                    >
-                      {videoWithSound === video.id ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white" />}
-                    </button>
+                    {activeVideoId === video.id && (
+                      <button
+                        type="button"
+                        onClick={() => setVideoWithSound((current) => current === video.id ? null : video.id)}
+                        aria-label={videoWithSound === video.id ? t('muteVideo') : t('unmuteVideo')}
+                        className="absolute end-3 top-3 z-20 rounded-full border border-white/10 bg-black/75 p-2.5 transition-colors hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C96A]"
+                      >
+                        {videoWithSound === video.id ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white" />}
+                      </button>
+                    )}
                     <span className="absolute bottom-4 start-4 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#E8C96A]">SEOH · K-Beauty</span>
                   </div>
                   {video.product && (
